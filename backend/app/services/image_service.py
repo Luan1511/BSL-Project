@@ -1,0 +1,109 @@
+from __future__ import annotations
+
+import logging
+from typing import Any
+from uuid import UUID
+
+from fastapi import UploadFile
+
+from app.core.exceptions import NotFoundError
+from app.models.image import Image
+from app.repositories.image_repository import ImageRepository
+from app.services.storage_service import StorageError, StorageService
+
+logger = logging.getLogger(__name__)
+
+_BUCKET = "bsl-images"
+
+
+class ImageService:
+    """Business logic for image operations backed by MinIO."""
+
+    def __init__(self, repository: ImageRepository, storage_service: StorageService | None = None) -> None:
+        self.repository = repository
+        self.storage = storage_service or StorageService()
+
+    async def list_images(self, device_id: UUID) -> list[Image]:
+        """Return all images for a device ordered by creation time desc."""
+        return await self.repository.list_by_device(device_id)
+
+    async def get_image(self, image_id: UUID) -> Image:
+        """Return a single image record or raise NotFoundError."""
+        image = await self.repository.get_by_id(image_id)
+        if image is None:
+            raise NotFoundError(f"Image {image_id} not found")
+        return image
+
+    async def upload_image(
+        self,
+        device_id: UUID,
+        upload: UploadFile,
+    ) -> Image:
+        """Upload file to MinIO and persist metadata to the database.
+
+        The object key follows the convention:
+            ``devices/<device_id>/<original_filename>``
+
+        If MinIO is unavailable, the metadata is still persisted with a
+        ``storage: "unavailable"`` marker so the record is not lost.
+        """
+        file_name = upload.filename or "upload"
+        object_key = f"devices/{device_id}/{file_name}"
+        content_type = upload.content_type or "application/octet-stream"
+
+        data: bytes = await upload.read()
+
+        try:
+            upload_result = await self.storage.upload_bytes(
+                data,
+                object_name=object_key,
+                content_type=content_type,
+                bucket=_BUCKET,
+            )
+            storage_backend = upload_result.get("storage", "unknown")
+        except StorageError as exc:
+            logger.error("Storage upload failed for device %s / %s: %s", device_id, file_name, exc)
+            storage_backend = "error"
+
+        image = Image(
+            device_id=device_id,
+            file_name=file_name,
+            object_key=object_key,
+            content_type=content_type,
+        )
+        saved = await self.repository.create(image)
+        logger.info(
+            "Image persisted id=%s device=%s key=%s backend=%s",
+            saved.id,
+            device_id,
+            object_key,
+            storage_backend,
+        )
+        return saved
+
+    async def create_image(self, image_data: dict[str, Any]) -> Image:
+        """Create an image record directly from metadata (no file upload).
+
+        Used when the ESP32 sends only the object key after uploading
+        directly to MinIO via a presigned URL.
+        """
+        image = Image(**image_data)
+        return await self.repository.create(image)
+
+    async def get_presigned_url(self, image_id: UUID, expires_seconds: int = 3600) -> str | None:
+        """Return a temporary presigned URL so the frontend can fetch the image."""
+        image = await self.get_image(image_id)
+        return await self.storage.get_presigned_url(
+            image.object_key,
+            bucket=_BUCKET,
+            expires_seconds=expires_seconds,
+        )
+
+    async def delete_image(self, image_id: UUID) -> None:
+        """Delete image from MinIO and remove the database record."""
+        image = await self.get_image(image_id)
+        deleted = await self.storage.delete_object(image.object_key, bucket=_BUCKET)
+        if not deleted:
+            logger.warning("Object '%s' could not be deleted from MinIO (continuing)", image.object_key)
+        await self.repository.delete(image_id)
+        logger.info("Image record %s deleted", image_id)

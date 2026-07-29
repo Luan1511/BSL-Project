@@ -1,0 +1,51 @@
+# ─── Python ────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# ─── Virtual environments ───────────────────────────────────────────────
+.venv/
+venv/
+env/
+ENV/
+
+# ─── Environment / secrets ──────────────────────────────────────────────
+.env
+# .env.sample is intentionally tracked (template, no real secrets)
+
+# ─── Pytest / coverage ──────────────────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# ─── Docker data volumes ────────────────────────────────────────────────
+docker/mosquitto/data/
+docker/mosquitto/log/
+database/data/
+
+# ─── Editors / IDEs ─────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ─── Logs ───────────────────────────────────────────────────────────────
+*.log
+logs/
+
+# ─── Node / Frontend (future) ───────────────────────────────────────────
+node_modules/
+.next/
+.nuxt/
+.cache/

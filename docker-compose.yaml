@@ -1,0 +1,146 @@
+name: bsl
+
+services:
+
+  # ──────────────────────────────────────────────────────────────────
+  # 1. TimescaleDB (PostgreSQL + time-series extension)
+  # ──────────────────────────────────────────────────────────────────
+  postgres:
+    image: timescale/timescaledb:latest-pg16
+    container_name: bsl-timescaledb
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB:       ${POSTGRES_DB:-bsl}
+      POSTGRES_USER:     ${POSTGRES_USER:-bsl}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-123456}
+    ports:
+      - "5434:5432"
+    volumes:
+      - bsl-timescale-data:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - bsl-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-bsl} -d ${POSTGRES_DB:-bsl}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # ──────────────────────────────────────────────────────────────────
+  # 2. PgAdmin 4 — Web UI for database administration
+  # ──────────────────────────────────────────────────────────────────
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: bsl-pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL:    ${PGADMIN_DEFAULT_EMAIL:-admin@example.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-123456}
+    ports:
+      - "5050:80"
+    volumes:
+      - bsl-pgadmin-data:/var/lib/pgadmin
+    networks:
+      - bsl-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # ──────────────────────────────────────────────────────────────────
+  # 3. MinIO — S3-compatible object storage (images from ESP32-CAM)
+  # ──────────────────────────────────────────────────────────────────
+  minio:
+    image: minio/minio:latest
+    container_name: bsl-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER:     ${MINIO_ROOT_USER:-admin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-12345678}
+    ports:
+      - "9000:9000"   # S3 API
+      - "9001:9001"   # Web console
+    volumes:
+      - bsl-minio-data:/data
+    networks:
+      - bsl-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ──────────────────────────────────────────────────────────────────
+  # 4. Eclipse Mosquitto — MQTT broker (ESP32 <-> Backend)
+  # ──────────────────────────────────────────────────────────────────
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: bsl-mqtt
+    restart: unless-stopped
+    ports:
+      - "1883:1883"   # MQTT TCP
+      - "9002:9001"   # MQTT WebSocket (for browser clients)
+    volumes:
+      - ./docker/mosquitto/config:/mosquitto/config:ro
+      - ./docker/mosquitto/data:/mosquitto/data
+      - ./docker/mosquitto/log:/mosquitto/log
+    networks:
+      - bsl-net
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_pub -h localhost -p 1883 -t health -m ping -q 0 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+  # ──────────────────────────────────────────────────────────────────
+  # 5. FastAPI Backend
+  # ──────────────────────────────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: bsl-backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      # Override localhost addresses so they resolve to container names
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      MQTT_BROKER_HOST: mosquitto
+      MINIO_ENDPOINT: minio:9000
+    networks:
+      - bsl-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      mosquitto:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+# ──────────────────────────────────────────────────────────────────
+# Networks
+# ──────────────────────────────────────────────────────────────────
+networks:
+  bsl-net:
+    driver: bridge
+
+# ──────────────────────────────────────────────────────────────────
+# Named volumes (data persists across container restarts)
+# ──────────────────────────────────────────────────────────────────
+volumes:
+  bsl-timescale-data:
+  bsl-pgadmin-data:
+  bsl-minio-data:

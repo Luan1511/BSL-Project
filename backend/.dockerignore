@@ -1,0 +1,28 @@
+# ── Git / IDE ────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ── Virtual environments ─────────────────────────────────────────
+.venv/
+venv/
+env/
+
+# ── Testing & coverage ───────────────────────────────────────────
+.coverage
+htmlcov/
+
+# ── Build artefacts ──────────────────────────────────────────────
+dist/
+build/
+*.egg-info/
+
+# ── Secrets / environment files ──────────────────────────────────
+.env
+*.env
+
+# ── Docker layer cache (should not be baked into image) ─────────
+.dockerignore

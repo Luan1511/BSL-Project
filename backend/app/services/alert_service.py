@@ -1,0 +1,18 @@
+from __future__ import annotations
+
+from app.models.alert import Alert
+from app.repositories.alert_repository import AlertRepository
+
+
+class AlertService:
+    """Business logic for alert operations."""
+
+    def __init__(self, repository: AlertRepository) -> None:
+        self.repository = repository
+
+    async def list_alerts(self) -> list[Alert]:
+        return await self.repository.list()
+
+    async def create_alert(self, alert_data: dict[str, object]) -> Alert:
+        alert = Alert(**alert_data)
+        return await self.repository.create(alert)
