@@ -15,11 +15,12 @@
 	- Cập nhật FastAPI startup sang `lifespan` chuẩn.
 	- Kích hoạt `CORSMiddleware` (cho phép tất cả origins, methods, headers) và bổ sung root route `@app.get("/")` để chống lỗi 404/405 khi thử nghiệm qua ngrok hoặc Zalo webview.
 
-- **Tích hợp MinIO SDK (Object Storage) hoàn chỉnh:**
+- **Tích hợp MinIO SDK (Object Storage) & Pipeline AI Kiểm tra rác đầy:**
 	- Xây dựng `StorageService` bất đồng bộ: chạy các tác vụ SDK MinIO trong thread executor, không làm block event loop của FastAPI.
 	- Hỗ trợ đầy đủ các tính năng: `upload_bytes`, `upload_fileobj`, `get_presigned_url` (cấp URL tải ảnh ngắn hạn cho frontend), `delete_object` và `stat_object`.
-	- Hỗ trợ cơ chế **Graceful Fallback**: Khi dịch vụ MinIO tạm thời gián đoạn, backend tự động lưu vết metadata vào CSDL để không mất dữ liệu.
-	- Hoàn thiện API `POST /devices/{id}/images/upload` nhận multipart `UploadFile` đẩy trực tiếp ảnh lên MinIO bucket `bsl-images` và lưu metadata vào DB. Đã kiểm thử upload thực tế thành công.
+	- Tích hợp **`WasteLevelService`** tích hợp module AI thị giác máy tính (`opencv-python-headless` & `numpy`): Tự động phát hiện dải băng keo tĩnh điện màu đen trong thùng nuôi BSF, tính toán tỉ lệ che phủ `visibility_ratio`.
+	- Khi thực hiện upload ảnh qua `POST /devices/{id}/images/upload`, hệ thống tự động phân tích mức rác bất đồng bộ qua `asyncio.to_thread`. Khi phát hiện rác đầy (`is_full == True`), Backend tự động kích hoạt tạo một bản ghi **Cảnh báo (Alert)** mức `warning` trong CSDL.
+	- Bổ sung API `POST /devices/{id}/images/analyze-waste` để cho phép phân tích mức rác trực tiếp (On-demand) từ ảnh bất kỳ.
 
 - **Hạ tầng MQTT Consumer / Publisher Production:**
 	- Viết lại `MQTTClient` tích hợp **LWT (Last Will & Testament)** tự động phát tin nhắn `offline` khi kết nối ngắt đột ngột, kèm cơ chế tự động kết nối lại **Exponential Backoff** (1s -> 60s) và Thread-safe publish.
@@ -62,4 +63,4 @@
 
 ## Kết quả kiểm thử tự động
 
-- `pytest`: **32 passed**, 0 failed.
+- `pytest`: **35 passed**, 0 failed.

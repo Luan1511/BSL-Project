@@ -4,10 +4,11 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile, File, status
 
-from app.api.dependencies import get_current_user, get_image_service
+from app.api.dependencies import get_current_user, get_image_service, get_waste_level_service
 from app.core.exceptions import NotFoundError
 from app.schemas.image import ImageCreate, ImageRead
 from app.services.image_service import ImageService
+from app.services.waste_level_service import WasteLevelService
 
 router = APIRouter(prefix="/devices/{device_id}/images", tags=["images"])
 
@@ -55,6 +56,7 @@ async def create_image(
     return ImageRead.model_validate(image)
 
 
+
 @router.post("/upload", response_model=ImageRead, status_code=status.HTTP_201_CREATED)
 async def upload_image(
     device_id: UUID,
@@ -62,9 +64,22 @@ async def upload_image(
     service: ImageService = Depends(get_image_service),
     user: dict[str, object] = Depends(get_current_user),
 ) -> ImageRead:
-    """Upload a file from the dashboard directly through the backend to MinIO."""
+    """Upload a file from the dashboard directly through the backend to MinIO and run AI waste check."""
     image = await service.upload_image(device_id, file)
     return ImageRead.model_validate(image)
+
+
+@router.post("/analyze-waste")
+async def analyze_waste(
+    device_id: UUID,
+    file: UploadFile = File(...),
+    waste_service: WasteLevelService = Depends(get_waste_level_service),
+    user: dict[str, object] = Depends(get_current_user),
+) -> dict[str, object]:
+    """Run AI vision waste level analysis directly on an uploaded image file."""
+    data = await file.read()
+    result = await waste_service.analyze_image_bytes(data, device_id=device_id)
+    return result
 
 
 @router.delete("/{image_id}", status_code=status.HTTP_204_NO_CONTENT)

@@ -11,6 +11,8 @@ from app.models.image import Image
 from app.repositories.image_repository import ImageRepository
 from app.services.storage_service import StorageError, StorageService
 
+from app.services.waste_level_service import WasteLevelService
+
 logger = logging.getLogger(__name__)
 
 _BUCKET = "bsl-images"
@@ -19,9 +21,15 @@ _BUCKET = "bsl-images"
 class ImageService:
     """Business logic for image operations backed by MinIO."""
 
-    def __init__(self, repository: ImageRepository, storage_service: StorageService | None = None) -> None:
+    def __init__(
+        self,
+        repository: ImageRepository,
+        storage_service: StorageService | None = None,
+        waste_level_service: WasteLevelService | None = None,
+    ) -> None:
         self.repository = repository
         self.storage = storage_service or StorageService()
+        self.waste_level_service = waste_level_service
 
     async def list_images(self, device_id: UUID) -> list[Image]:
         """Return all images for a device ordered by creation time desc."""
@@ -79,6 +87,17 @@ class ImageService:
             object_key,
             storage_backend,
         )
+
+        # Run AI waste level detection pipeline
+        if self.waste_level_service:
+            waste_result = await self.waste_level_service.analyze_image_bytes(
+                data,
+                device_id=device_id,
+                image_id=saved.id,
+            )
+            setattr(saved, "waste_analysis", waste_result)
+            logger.info("AI waste analysis for device %s: %s", device_id, waste_result.get("message"))
+
         return saved
 
     async def create_image(self, image_data: dict[str, Any]) -> Image:

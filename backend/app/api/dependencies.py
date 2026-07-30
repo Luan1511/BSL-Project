@@ -38,8 +38,18 @@ def get_command_service(session: AsyncSession = Depends(get_session)) -> Command
     return CommandService(CommandRepository(session))
 
 
+from app.services.waste_level_service import WasteLevelService
+
+
+def get_waste_level_service(session: AsyncSession = Depends(get_session)) -> WasteLevelService:
+    alert_service = AlertService(AlertRepository(session))
+    return WasteLevelService(alert_service=alert_service)
+
+
 def get_image_service(session: AsyncSession = Depends(get_session)) -> ImageService:
-    return ImageService(ImageRepository(session))
+    alert_service = AlertService(AlertRepository(session))
+    waste_service = WasteLevelService(alert_service=alert_service)
+    return ImageService(ImageRepository(session), waste_level_service=waste_service)
 
 
 def get_alert_service(session: AsyncSession = Depends(get_session)) -> AlertService:

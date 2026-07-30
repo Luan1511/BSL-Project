@@ -20,3 +20,4 @@ class ImageCreate(ImageBase):
 class ImageRead(ImageBase):
     id: UUID
     device_id: UUID | None = None
+    waste_analysis: dict | None = None

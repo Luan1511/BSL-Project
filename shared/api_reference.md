@@ -274,7 +274,7 @@ Lấy danh sách cảnh báo hệ thống.
 
 ### `POST /devices/{device_id}/images/upload`
 
-Upload ảnh từ ESP32-CAM lên MinIO object storage.
+Upload ảnh từ ESP32-CAM lên MinIO object storage. **Hệ thống sẽ tự động kích hoạt pipeline AI kiểm tra mức rác (Waste Level Detection)**. Nếu phát hiện rác đầy (`is_full: true`), hệ thống tự động sinh một bản ghi **Cảnh báo (Alert)** mức `warning` vào CSDL.
 
 **Request:** `multipart/form-data` với field `file` (ảnh jpg/png).
 
@@ -283,11 +283,45 @@ Upload ảnh từ ESP32-CAM lên MinIO object storage.
 {
   "id": "uuid",
   "device_id": "f25e8f4b-...",
-  "filename": "capture_20260728.jpg",
-  "file_path": "devices/f25e8f4b-.../capture_20260728.jpg",
+  "file_name": "capture_20260728.jpg",
+  "object_key": "devices/f25e8f4b-.../capture_20260728.jpg",
   "content_type": "image/jpeg",
-  "file_size": 245678,
-  "created_at": "2026-07-28T10:00:00Z"
+  "waste_analysis": {
+    "is_full": true,
+    "message": "Rác đầy!",
+    "visibility_ratio": 0.035,
+    "visibility_percent": "3.5%",
+    "bbox": {
+      "x_min": 215,
+      "y_min": 685,
+      "x_max": 690,
+      "y_max": 745
+    }
+  }
+}
+```
+
+---
+
+### `POST /devices/{device_id}/images/analyze-waste`
+
+Phân tích hình ảnh trực tiếp (On-Demand) bằng AI để kiểm tra dải băng keo tĩnh điện màu đen xem rác đã đầy hay chưa mà không cần lưu vào MinIO.
+
+**Request:** `multipart/form-data` với field `file` (ảnh jpg/png).
+
+**Response `200 OK`:**
+```json
+{
+  "is_full": true,
+  "message": "Rác đầy!",
+  "visibility_ratio": 0.035,
+  "visibility_percent": "3.5%",
+  "bbox": {
+    "x_min": 215,
+    "y_min": 685,
+    "x_max": 690,
+    "y_max": 745
+  }
 }
 ```
 
