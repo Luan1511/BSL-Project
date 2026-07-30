@@ -252,6 +252,10 @@ Gửi lệnh mới đến thiết bị qua MQTT.
 
 Lấy danh sách cảnh báo hệ thống.
 
+**Query Parameters (Tùy chọn):**
+- `device_id` (UUID): Lọc cảnh báo theo thiết bị cụ thể.
+- `severity` (string): Lọc theo mức độ (`info`, `warning`, `critical`).
+
 **Response `200 OK`:**
 ```json
 [
@@ -259,14 +263,25 @@ Lấy danh sách cảnh báo hệ thống.
     "id": "uuid",
     "device_id": "f25e8f4b-...",
     "severity": "warning",
-    "message": "NH3 vượt ngưỡng an toàn",
-    "is_resolved": false,
+    "message": "Cảnh báo: Thùng nuôi f25e8f4b-... đã đạt ngưỡng rác đầy!",
+    "metadata_payload": {
+      "is_full": true,
+      "visibility_ratio": 0.035,
+      "visibility_percent": "3.5%",
+      "image_id": "uuid-anh..."
+    },
     "created_at": "2026-07-28T10:00:00Z"
   }
 ]
 ```
 
-**Mức độ `severity`:** `info` | `warning` | `critical`
+---
+
+### `GET /devices/{device_id}/alerts`
+
+Lấy toàn bộ danh sách cảnh báo dành riêng cho 1 thùng nuôi/thiết bị cụ thể.
+
+**Response `200 OK`:** Mảng danh sách các Alert object của thiết bị đó.
 
 ---
 

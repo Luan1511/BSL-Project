@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from uuid import UUID
+
 from app.models.alert import Alert
 from app.repositories.alert_repository import AlertRepository
 
@@ -10,8 +12,8 @@ class AlertService:
     def __init__(self, repository: AlertRepository) -> None:
         self.repository = repository
 
-    async def list_alerts(self) -> list[Alert]:
-        return await self.repository.list()
+    async def list_alerts(self, device_id: UUID | None = None, severity: str | None = None) -> list[Alert]:
+        return await self.repository.list(device_id=device_id, severity=severity)
 
     async def create_alert(self, alert_data: dict[str, object]) -> Alert:
         alert = Alert(**alert_data)

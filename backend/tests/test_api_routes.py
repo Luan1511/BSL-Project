@@ -35,7 +35,7 @@ def test_list_devices_endpoint() -> None:
 
 def test_list_alerts_endpoint() -> None:
     class StubAlertService:
-        async def list_alerts(self) -> list[dict[str, object]]:
+        async def list_alerts(self, device_id=None, severity=None) -> list[dict[str, object]]:
             return [{"id": "22222222-2222-2222-2222-222222222222", "message": "High NH3", "severity": "high"}]
 
     app.dependency_overrides[alerts.get_alert_service] = lambda: StubAlertService()
