@@ -16,7 +16,7 @@ async def list_telemetry(device_id: UUID, service: TelemetryService = Depends(ge
     return [
         {
             "id": str(item.id),
-            "timestamp": item.timestamp.isoformat() if item.timestamp else None,
+            "timestamp": item.time.isoformat() if item.time else None,
             "weight": item.weight,
             "raw_weight": item.raw_weight,
             "nh3": item.nh3,

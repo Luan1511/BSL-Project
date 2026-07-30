@@ -18,6 +18,10 @@ from app.database import SessionLocal, initialize_database
 from app.mqtt.command_worker import run_command_timeout_worker
 from app.mqtt.consumer import MQTTConsumer
 from app.mqtt.publisher import MQTTPublisher
+from app.repositories.command_repository import CommandRepository
+from app.repositories.telemetry_repository import TelemetryRepository
+from app.services.command_service import CommandService
+from app.services.telemetry_service import TelemetryService
 
 configure_logging()
 logger = logging.getLogger(__name__)
@@ -36,9 +40,16 @@ async def lifespan(_: FastAPI):
 
     # 2. Start MQTT consumer (connect to broker + subscribe)
     try:
-        _mqtt_consumer = MQTTConsumer()
+        # Create a shared DB session for the consumer's lifetime
+        _consumer_session = SessionLocal()
+        telemetry_service = TelemetryService(TelemetryRepository(_consumer_session))
+        command_service = CommandService(CommandRepository(_consumer_session))
+        _mqtt_consumer = MQTTConsumer(
+            telemetry_service=telemetry_service,
+            command_service=command_service,
+        )
         _mqtt_consumer.start()
-        logger.info("MQTT consumer started")
+        logger.info("MQTT consumer started with TelemetryService + CommandService")
     except Exception as exc:
         logger.error("MQTT consumer failed to start: %s", exc)
 

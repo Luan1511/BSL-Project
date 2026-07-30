@@ -135,10 +135,22 @@ class MQTTConsumer:
         if self.telemetry_service is None:
             return
         try:
+            from app.repositories.device_repository import DeviceRepository
+            # device_id here is the string identifier (e.g. "BSFL_BIN_01")
+            # We need the UUID primary key from the devices table
+            session = self.telemetry_service.repository.session
+            device_repo = DeviceRepository(session)
+            device = await device_repo.get_by_device_id(device_id)
+            if device is None:
+                logger.warning("Telemetry received for unknown device_id: %s — ignored", device_id)
+                return
             telemetry_data = dict(payload)
-            telemetry_data["device_id"] = UUID(str(device_id))
+            telemetry_data["device_id"] = device.id
+            # Whitelist only valid Telemetry columns — drop unknown fields (e.g. "raw")
+            VALID_FIELDS = {"device_id", "weight", "raw_weight", "nh3", "metrics", "time"}
+            telemetry_data = {k: v for k, v in telemetry_data.items() if k in VALID_FIELDS}
             await self.telemetry_service.create_telemetry(telemetry_data)
-            logger.debug("Telemetry persisted for device %s", device_id)
+            logger.info("Telemetry persisted for device %s: %s", device_id, telemetry_data)
         except Exception as exc:
             logger.error("Error persisting telemetry for device %s: %s", device_id, exc)
 

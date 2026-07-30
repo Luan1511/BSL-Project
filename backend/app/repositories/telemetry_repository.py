@@ -15,7 +15,7 @@ class TelemetryRepository:
         self.session = session
 
     async def list_by_device(self, device_id: UUID) -> list[Telemetry]:
-        result = await self.session.execute(select(Telemetry).where(Telemetry.device_id == device_id).order_by(Telemetry.timestamp.desc()))
+        result = await self.session.execute(select(Telemetry).where(Telemetry.device_id == device_id).order_by(Telemetry.time.desc()))
         return list(result.scalars().all())
 
     async def create(self, telemetry: Telemetry) -> Telemetry:

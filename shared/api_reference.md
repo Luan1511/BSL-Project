@@ -83,6 +83,8 @@ Lấy danh sách tất cả thiết bị.
     "device_id": "BSFL_BIN_01",
     "name": "Thùng nuôi BSF #01",
     "location": "Nhà xưởng A - Kệ 1",
+    "lat": 10.7769,
+    "long": 106.7009,
     "firmware_version": "1.0.0",
     "is_active": true,
     "created_at": "2026-07-28T12:00:00Z",
@@ -113,12 +115,33 @@ Tạo thiết bị mới.
   "device_id": "BSFL_BIN_02",
   "name": "Thùng nuôi BSF #02",
   "location": "Nhà xưởng B - Kệ 2",
+  "lat": 10.7769,
+  "long": 106.7009,
   "firmware_version": "1.0.0",
   "is_active": true
 }
 ```
 
 **Response `201 Created`:** Object thiết bị vừa tạo.
+
+---
+
+### `PATCH /devices/{device_id}`
+
+Cập nhật thông tin thiết bị (cập nhật một phần - partial update). Dùng để đặt/sửa tọa độ `lat`/`long`, đổi tên, vị trí...
+
+**Path parameter:** `device_id` — UUID của thiết bị  
+**Request Body (chỉ truyền các trường cần thay đổi):**
+```json
+{
+  "name": "Thùng nuôi BSF #01 - Đã đổi tên",
+  "location": "Khu xưởng C",
+  "lat": 10.7769,
+  "long": 106.7009
+}
+```
+
+**Response `200 OK`:** Object thiết bị sau khi đã cập nhật.
 
 ---
 

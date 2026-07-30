@@ -88,16 +88,19 @@ async def test_handle_telemetry_calls_service():
     """handle_telemetry should call telemetry_service.create_telemetry."""
     from app.mqtt.consumer import MQTTConsumer
 
-    device_uuid = str(uuid4())
+    device_uuid = uuid4()
+    mock_device = SimpleNamespace(id=device_uuid)
     mock_service = mock.AsyncMock()
     consumer = MQTTConsumer(telemetry_service=mock_service)
 
-    await consumer.handle_telemetry(device_uuid, {"weight": 12.5, "nh3": 0.05})
+    with mock.patch("app.repositories.device_repository.DeviceRepository.get_by_device_id", new_callable=mock.AsyncMock) as mock_get_device:
+        mock_get_device.return_value = mock_device
+        await consumer.handle_telemetry("BSFL_BIN_01", {"weight": 12.5, "nh3": 0.05})
 
     mock_service.create_telemetry.assert_called_once()
     call_arg = mock_service.create_telemetry.call_args[0][0]
     assert call_arg["weight"] == 12.5
-    assert call_arg["device_id"] == UUID(device_uuid)
+    assert call_arg["device_id"] == device_uuid
 
 
 @pytest.mark.asyncio

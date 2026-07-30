@@ -94,7 +94,7 @@ def test_telemetry_routes():
 
     class StubTelemetry:
         id = uuid.UUID("33333333-3333-3333-3333-333333333333")
-        timestamp = None
+        time = None
         weight = 12.5
         raw_weight = 1250
         nh3 = 0.05
