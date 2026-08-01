@@ -26,6 +26,7 @@
    - 4.1 Danh mục API Endpoints chính
    - 4.2 Thiết kế API chuyên dụng `GET /devices/{device_id}/waste-status` cho UI Card
    - 4.3 Bảo mật JWT Authentication & Phân quyền CORS
+   - 4.4 Kiến trúc và Giao diện Frontend Dashboard (Next.js & Tailwind CSS)
 6. [CHƯƠNG 5: KIỂM THỬ HỆ THỐNG VÀ ĐÁNH GIÁ KẾT QUẢ](#chương-5-kiểm-thử-hệ-thống-và-đánh-giá-kết-quả)
    - 5.1 Xây dựng Bộ kiểm thử tự động (Unit Test & Integration Test)
    - 5.2 Đánh giá hiệu năng và Đóng gói Container Docker
@@ -51,19 +52,37 @@ Trang trại nuôi ấu trùng BSFL đòi hỏi sự theo dõi liên tục về 
 2. Xây dựng hệ thống CSDL chuỗi thời gian (TimescaleDB) lưu trữ đo đạc Telemetry (trọng lượng, NH3, nhiệt độ) và tọa độ vị trí địa lý (Lat/Long).
 3. Triển khai giao thức MQTT với cơ chế **Last Will & Testament (LWT)**, tự động retry phát lệnh (QoS 1) và xử lý bất đồng bộ luồng dữ liệu lớn.
 4. Triển khai mô-đun AI Thị giác máy tính dựa trên OpenCV để tự động phát hiện dải băng keo tĩnh điện màu đen trên thành thùng nuôi, từ đó tính toán tỉ lệ rác che phủ và tự động sinh cảnh báo khi rác đầy (`is_full == True`).
-5. Cung cấp chuẩn RESTful API hỗ trợ giao diện Frontend (Next.js Dashboard) với các endpoint chuyên dụng thời gian thực.
+5. Xây dựng giao diện Frontend Web Dashboard thời gian thực bằng **Next.js 16 và Tailwind CSS**, kết nối RESTful API và MQTT WebSocket hiển thị trực quan các thẻ trạng thái (UI Cards), biểu đồ Telemetry và cảnh báo rác đầy.
 
 ### 1.3 Cơ sở công nghệ sử dụng
 
-| Công nghệ | Vai trò trong hệ thống |
-| :--- | :--- |
-| **Python 3.11 / FastAPI** | Framework lập trình Backend bất đồng bộ (ASGI) với Lifespan management |
-| **PostgreSQL 16 / TimescaleDB** | CSDL quan hệ kết hợp Hypertables cho dữ liệu chuỗi thời gian (Telemetry) |
-| **MinIO SDK** | Dịch vụ Lưu trữ Object Storage tương thích Amazon S3 lưu ảnh từ ESP32-CAM |
-| **Mosquitto MQTT Broker** | Message Broker hỗ trợ kết nối IoT TCP (port 1883) và WebSocket (port 9002) |
-| **OpenCV (`opencv-python-headless`)** | Thư viện thị giác máy tính xử lý và phân tích hình ảnh ROI |
-| **Pydantic v2 & SQLAlchemy 2.0 (asyncpg)** | Chuẩn hóa Schema dữ liệu, ORM xử lý truy vấn CSDL bất đồng bộ |
-| **Docker & Docker Compose** | Đóng gói môi trường hạ tầng container hóa 5 dịch vụ |
+Hệ thống BSL Project được phát triển theo kiến trúc Full-stack hiện đại, kết hợp chặt chẽ giữa ứng dụng Frontend Web Dashboard thời gian thực, máy chủ Backend IoT/AI và hạ tầng container hóa:
+
+#### 1.3.1 Công nghệ Frontend (Web Dashboard App)
+- **Next.js (React Framework):** Sử dụng kiến trúc App Router tối ưu render phía máy chủ (SSR/SSG), tích hợp sẵn cơ chế routing, tối ưu hóa hình ảnh, chuẩn SEO và cho tốc độ tải trang phản hồi cực nhanh.
+- **Tailwind CSS:** Utility-first CSS framework giúp thiết kế giao diện tùy biến hiện đại, tối ưu responsive trên mọi thiết bị (Desktop, Tablet, Smartphone). Hỗ trợ tạo hệ thống UI component sống động, bóng hiệu ứng glassmorphism, viền đổi màu linh hoạt (xanh/đỏ) dựa trên mức độ cảnh báo của thùng nuôi.
+- **MQTT WebSocket Client (`mqtt.js`):** Kết nối trực tiếp với Mosquitto Broker qua giao thức MQTT over WebSocket (cổng `9002`). Cho phép màn hình Dashboard lắng nghe kênh tin nhắn `bsl/{device_id}/status` để cập nhật trạng thái rác đầy và nhảy thông báo Pop-up ngay tức thì mà không cần nhấn F5.
+- **Recharts / Chart.js:** Thư viện biểu đồ tương tác trực quan hiển thị biến thiên dữ liệu cảm biến chuỗi thời gian (nhiệt độ, độ ẩm, nồng độ khí NH3, trọng lượng sinh khối).
+- **Axios & TanStack React Query:** Quản lý gọi RESTful API tới Backend, hỗ trợ tự động caching, retry khi mất mạng và revalidate trạng thái ứng dụng.
+
+#### 1.3.2 Công nghệ Backend & Hạ tầng Hạ tầng Server
+- **Python 3.11 / FastAPI:** Framework lập trình Backend bất đồng bộ (ASGI) với tốc độ xử lý hàng ngàn request/giây.
+- **PostgreSQL 16 / TimescaleDB:** CSDL quan hệ kết hợp Hypertables quản lý dữ liệu cảm biến chuỗi thời gian và tọa độ GPS (`lat`, `long`).
+- **MinIO Object Storage:** Dịch vụ lưu trữ ảnh tương thích Amazon S3 lưu giữ các khoảnh khắc chụp từ camera ESP32-CAM.
+- **Mosquitto MQTT Broker:** Message Broker trung chuyển dữ liệu IoT hỗ trợ cả cổng TCP 1883 và Cổng WebSocket 9002.
+- **OpenCV (`opencv-python-headless`):** Thư viện thị giác máy tính xử lý ảnh ROI phát hiện dải băng keo tĩnh điện.
+- **Docker & Docker Compose:** Đóng gói đồng nhất toàn bộ 5 dịch vụ hệ thống trong container.
+
+| Công nghệ | Phân loại | Vai trò trong hệ thống BSL |
+| :--- | :--- | :--- |
+| **Next.js** | Frontend | Framework ứng dụng Web Dashboard (React, App Router, SSR) |
+| **Tailwind CSS** | Styling | Thiết kế giao diện UI Cards, màu sắc cảnh báo, hiệu ứng responsive |
+| **MQTT.js (WebSocket)** | Real-time | Nhận sự kiện cảnh báo rác đầy từ Broker về Frontend qua cổng 9002 |
+| **Python 3.11 / FastAPI** | Backend | RESTful API bất đồng bộ, xác thực JWT, quản lý logic hệ thống |
+| **TimescaleDB** | Database | CSDL lưu trữ dữ liệu cảm biến (Telemetry) và thông tin thiết bị |
+| **MinIO SDK** | Storage | Dịch vụ Object Storage lưu trữ ảnh camera ESP32-CAM |
+| **OpenCV** | AI Vision | Thuật toán xử lý ảnh nhận diện mức rác che phủ dải băng keo |
+| **Docker Compose** | DevOps | Đóng gói và vận hành container hạ tầng đa dịch vụ |
 
 ---
 
@@ -221,6 +240,18 @@ Hệ thống cung cấp bộ RESTful API chuẩn hóa đáp ứng đầy đủ c
 
 - Tất cả các endpoint quan trọng đều được bảo vệ bởi Middleware xác thực `HTTPBearer` kiểm tra JWT Token hợp lệ.
 - Cấu hình `CORSMiddleware` cho phép kết nối an toàn từ các ứng dụng Frontend Web và ứng dụng di động.
+
+### 4.4 Kiến trúc và Giao diện Frontend Dashboard (Next.js & Tailwind CSS)
+
+Ứng dụng Frontend Dashboard được thiết kế nhằm cung cấp trải nghiệm điều khiển trực quan cho quản lý nông trại:
+1. **Thẻ Trạng Thái Rác (Waste Level UI Card):**
+   Giao diện sử dụng Tailwind CSS tạo hiệu ứng viền thẻ (Card border) thông minh:
+   - Khi nhận `is_full: true` từ API `GET /devices/{id}/waste-status` hoặc sự kiện MQTT: Thẻ lập tức phát sáng hiệu ứng đỏ (`border-red-500 bg-red-950/20`), hiển thị badge **"RÁC ĐẦY"** kèm thời gian kiểm tra gần nhất.
+   - Khi `is_full: false`: Thẻ giữ trạng thái viền xanh lá tươi mát (`border-emerald-500 bg-emerald-950/20`) báo hiệu thùng rác hoạt động bình thường.
+2. **Biểu Đồ Đo Đạc Môi Trường (Telemetry Analytics):**
+   Sử dụng thư viện Recharts kết hợp Tailwind CSS hiển thị biến thiên nhiệt độ, độ ẩm và nồng độ khí NH3 theo mốc thời gian thực, hỗ trợ zoom và lọc dữ liệu theo giờ/ngày.
+3. **Thông Báo Thời Gian Thực (Real-time Alert Modal / Toast):**
+   Kết nối trực tiếp tới Mosquitto MQTT Broker qua cổng 9002 (WebSocket). Mỗi khi camera upload ảnh và AI phát hiện rác đầy, ứng dụng Next.js nhận sự kiện `waste_full_warning` và hiển thị Pop-up thông báo khẩn cấp kèm âm thanh báo động cho quản lý nông trại.
 
 ---
 
