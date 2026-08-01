@@ -1,5 +1,4 @@
-from __future__ import annotations
-
+from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -37,3 +36,28 @@ class DeviceUpdate(BaseModel):
 
 class DeviceRead(DeviceBase):
     id: UUID
+
+
+class WasteStatusRead(BaseModel):
+    model_config = ConfigDict(
+        from_attributes=True,
+        json_schema_extra={
+            "example": {
+                "device_id": "f25e8f4b-46e0-446d-9491-d15bb308493e",
+                "is_full": True,
+                "status_message": "Rác đầy!",
+                "visibility_percent": "3.5%",
+                "visibility_ratio": 0.035,
+                "last_checked_at": "2026-08-01T10:00:00Z",
+                "image_id": "b680ce94-ed94-4c44-bff8-b8dc6aed1217",
+            }
+        },
+    )
+
+    device_id: UUID
+    is_full: bool
+    status_message: str
+    visibility_percent: str | None = None
+    visibility_ratio: float | None = None
+    last_checked_at: datetime | None = None
+    image_id: UUID | None = None

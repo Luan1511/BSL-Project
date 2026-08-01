@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends
 
 from app.api.dependencies import get_alert_service, get_current_user, get_device_service
 from app.schemas.alert import AlertRead
-from app.schemas.device import DeviceCreate, DeviceRead, DeviceUpdate
+from app.schemas.device import DeviceCreate, DeviceRead, DeviceUpdate, WasteStatusRead
 from app.services.alert_service import AlertService
 from app.services.device_service import DeviceService
 
@@ -67,12 +67,12 @@ async def list_device_alerts(
     return [AlertRead.model_validate(alert) for alert in alerts]
 
 
-@router.get("/{device_id}/waste-status")
+@router.get("/{device_id}/waste-status", response_model=WasteStatusRead)
 async def get_device_waste_status(
     device_id: UUID,
     alert_service: AlertService = Depends(get_alert_service),
     user: dict[str, object] = Depends(get_current_user),
-) -> dict[str, object]:
+) -> WasteStatusRead:
     """Dedicated status endpoint for Frontend Waste Level Card.
     Returns the latest waste level status (is_full, status_message, last_checked_at)
     derived from the device's latest vision inspection alerts.
