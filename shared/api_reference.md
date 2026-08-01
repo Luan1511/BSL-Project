@@ -277,6 +277,25 @@ Lấy danh sách cảnh báo hệ thống.
 
 ---
 
+### `GET /devices/{device_id}/waste-status`
+
+Lấy trạng thái mức rác (`Đầy` / `Chưa đầy`) mới nhất của thiết bị dành riêng cho **Card Waste Level** trên màn hình Dashboard Frontend.
+
+**Response `200 OK`:**
+```json
+{
+  "device_id": "f25e8f4b-...",
+  "is_full": true,
+  "status_message": "Rác đầy!",
+  "visibility_percent": "3.5%",
+  "visibility_ratio": 0.035,
+  "last_checked_at": "2026-07-30T18:10:00.123456+00:00",
+  "image_id": "44444444-4444-4444-4444-444444444444"
+}
+```
+
+---
+
 ### `GET /devices/{device_id}/alerts`
 
 Lấy toàn bộ danh sách cảnh báo dành riêng cho 1 thùng nuôi/thiết bị cụ thể.

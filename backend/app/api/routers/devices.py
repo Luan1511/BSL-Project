@@ -65,3 +65,45 @@ async def list_device_alerts(
     """Get all alert notifications for a specific device."""
     alerts = await alert_service.list_alerts(device_id=device_id)
     return [AlertRead.model_validate(alert) for alert in alerts]
+
+
+@router.get("/{device_id}/waste-status")
+async def get_device_waste_status(
+    device_id: UUID,
+    alert_service: AlertService = Depends(get_alert_service),
+    user: dict[str, object] = Depends(get_current_user),
+) -> dict[str, object]:
+    """Dedicated status endpoint for Frontend Waste Level Card.
+    Returns the latest waste level status (is_full, status_message, last_checked_at)
+    derived from the device's latest vision inspection alerts.
+    """
+    alerts = await alert_service.list_alerts(device_id=device_id)
+    # Search for the latest waste check alert
+    waste_alert = None
+    for alert in alerts:
+        meta = alert.metadata_payload or {}
+        if meta.get("is_full") is not None:
+            waste_alert = alert
+            break
+
+    if waste_alert and waste_alert.metadata_payload:
+        meta = waste_alert.metadata_payload
+        return {
+            "device_id": device_id,
+            "is_full": meta.get("is_full", False),
+            "status_message": "Rác đầy!" if meta.get("is_full") else "Chưa đầy",
+            "visibility_percent": meta.get("visibility_percent"),
+            "visibility_ratio": meta.get("visibility_ratio"),
+            "last_checked_at": waste_alert.created_at,
+            "image_id": meta.get("image_id"),
+        }
+
+    return {
+        "device_id": device_id,
+        "is_full": False,
+        "status_message": "Chưa đầy (Chưa có dữ liệu camera)",
+        "visibility_percent": None,
+        "visibility_ratio": None,
+        "last_checked_at": None,
+        "image_id": None,
+    }

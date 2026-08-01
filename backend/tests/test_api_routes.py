@@ -63,3 +63,28 @@ def test_list_users_endpoint() -> None:
 
     assert response.status_code == 200
     assert response.json()[0]["email"] == "user@example.com"
+
+
+def test_get_device_waste_status_endpoint() -> None:
+    dev_id_str = "11111111-1111-1111-1111-111111111111"
+
+    class StubAlert:
+        metadata_payload = {"is_full": True, "visibility_percent": "3.5%", "image_id": "44444444-4444-4444-4444-444444444444"}
+        created_at = "2026-08-01T10:00:00Z"
+
+    class StubAlertService:
+        async def list_alerts(self, device_id=None, severity=None):
+            return [StubAlert()]
+
+    app.dependency_overrides[devices.get_alert_service] = lambda: StubAlertService()
+    app.dependency_overrides[devices.get_current_user] = lambda: {"sub": "test", "role": "admin"}
+    try:
+        response = client.get(f"/devices/{dev_id_str}/waste-status", headers={"Authorization": "Bearer test-token"})
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    res = response.json()
+    assert res["is_full"] is True
+    assert res["status_message"] == "Rác đầy!"
+    assert res["visibility_percent"] == "3.5%"
