@@ -50,39 +50,49 @@ class WasteLevelService:
             # Run CPU-bound OpenCV vision check in thread pool
             result = await asyncio.to_thread(check_waste_level, img, print_message=False)
 
-            # Auto-trigger Alert and MQTT Status Event if container is full
-            if result.get("is_full") and device_id:
-                alert_msg = f"Cảnh báo: Thùng nuôi {device_id} đã đạt ngưỡng rác đầy!"
+            # Always record Waste Inspection status and publish MQTT event for every uploaded image
+            if device_id:
+                is_full = bool(result.get("is_full", False))
+                visibility_percent = result.get("visibility_percent", "0%")
+                if is_full:
+                    severity = "warning"
+                    alert_msg = f"Cảnh báo: Thùng nuôi {device_id} đã đạt ngưỡng rác đầy!"
+                    mqtt_event = "waste_full_warning"
+                else:
+                    severity = "info"
+                    alert_msg = f"Kiểm tra mức rác {device_id}: Chưa đầy (Tỉ lệ băng keo: {visibility_percent})"
+                    mqtt_event = "waste_level_normal"
+
                 if self.alert_service:
                     try:
                         await self.alert_service.create_alert({
                             "device_id": device_id,
-                            "severity": "warning",
+                            "severity": severity,
                             "message": alert_msg,
                             "metadata_payload": {
                                 "image_id": str(image_id) if image_id else None,
                                 "visibility_ratio": result.get("visibility_ratio"),
-                                "visibility_percent": result.get("visibility_percent"),
-                                "is_full": True,
+                                "visibility_percent": visibility_percent,
+                                "is_full": is_full,
                             },
                         })
-                        logger.info("Auto-triggered 'waste full' alert for device %s", device_id)
+                        logger.info("Recorded waste inspection record (is_full=%s) for device %s", is_full, device_id)
                     except Exception as alert_exc:
-                        logger.error("Failed to auto-create alert for device %s: %s", device_id, alert_exc)
+                        logger.error("Failed to record waste inspection for device %s: %s", device_id, alert_exc)
 
                 if self.mqtt_publisher:
                     try:
                         self.mqtt_publisher.publish_status(
                             str(device_id),
                             {
-                                "is_full": True,
-                                "event": "waste_full_warning",
+                                "is_full": is_full,
+                                "event": mqtt_event,
                                 "message": alert_msg,
-                                "visibility_percent": result.get("visibility_percent"),
+                                "visibility_percent": visibility_percent,
                                 "image_id": str(image_id) if image_id else None,
                             },
                         )
-                        logger.info("Published MQTT waste_full_warning status for device %s", device_id)
+                        logger.info("Published MQTT %s status for device %s", mqtt_event, device_id)
                     except Exception as mqtt_exc:
                         logger.error("Failed to publish MQTT status for device %s: %s", device_id, mqtt_exc)
 
