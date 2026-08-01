@@ -6,11 +6,13 @@ from uuid import UUID
 
 from fastapi import UploadFile
 
+from sqlalchemy.exc import IntegrityError
+
 from app.core.exceptions import NotFoundError
 from app.models.image import Image
+from app.repositories.device_repository import DeviceRepository
 from app.repositories.image_repository import ImageRepository
 from app.services.storage_service import StorageError, StorageService
-
 from app.services.waste_level_service import WasteLevelService
 
 logger = logging.getLogger(__name__)
@@ -26,10 +28,12 @@ class ImageService:
         repository: ImageRepository,
         storage_service: StorageService | None = None,
         waste_level_service: WasteLevelService | None = None,
+        device_repository: DeviceRepository | None = None,
     ) -> None:
         self.repository = repository
         self.storage = storage_service or StorageService()
         self.waste_level_service = waste_level_service
+        self.device_repository = device_repository
 
     async def list_images(self, device_id: UUID) -> list[Image]:
         """Return all images for a device ordered by creation time desc."""
@@ -59,6 +63,11 @@ class ImageService:
         object_key = f"devices/{device_id}/{file_name}"
         content_type = upload.content_type or "application/octet-stream"
 
+        if self.device_repository:
+            device = await self.device_repository.get_by_id(device_id)
+            if device is None:
+                raise NotFoundError(f"Device {device_id} not found")
+
         data: bytes = await upload.read()
 
         try:
@@ -79,7 +88,11 @@ class ImageService:
             object_key=object_key,
             content_type=content_type,
         )
-        saved = await self.repository.create(image)
+        try:
+            saved = await self.repository.create(image)
+        except IntegrityError as exc:
+            raise NotFoundError(f"Device {device_id} not found") from exc
+
         logger.info(
             "Image persisted id=%s device=%s key=%s backend=%s",
             saved.id,
@@ -106,8 +119,17 @@ class ImageService:
         Used when the ESP32 sends only the object key after uploading
         directly to MinIO via a presigned URL.
         """
+        dev_id = image_data.get("device_id")
+        if self.device_repository and dev_id:
+            device = await self.device_repository.get_by_id(dev_id)
+            if device is None:
+                raise NotFoundError(f"Device {dev_id} not found")
+
         image = Image(**image_data)
-        return await self.repository.create(image)
+        try:
+            return await self.repository.create(image)
+        except IntegrityError as exc:
+            raise NotFoundError(f"Device {dev_id} not found") from exc
 
     async def get_presigned_url(self, image_id: UUID, expires_seconds: int = 3600) -> str | None:
         """Return a temporary presigned URL so the frontend can fetch the image."""

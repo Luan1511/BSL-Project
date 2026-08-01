@@ -49,7 +49,12 @@ def get_waste_level_service(session: AsyncSession = Depends(get_session)) -> Was
 def get_image_service(session: AsyncSession = Depends(get_session)) -> ImageService:
     alert_service = AlertService(AlertRepository(session))
     waste_service = WasteLevelService(alert_service=alert_service)
-    return ImageService(ImageRepository(session), waste_level_service=waste_service)
+    device_repo = DeviceRepository(session)
+    return ImageService(
+        ImageRepository(session),
+        waste_level_service=waste_service,
+        device_repository=device_repo,
+    )
 
 
 def get_alert_service(session: AsyncSession = Depends(get_session)) -> AlertService:
