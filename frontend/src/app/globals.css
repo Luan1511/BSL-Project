@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #1A1A1A;
+  --color-on-primary: #FFFFFF;
+  --color-secondary: #F0F0F0;
+  --color-on-secondary: #333333;
+  --color-surface: #FFFFFF;
+  --color-on-surface: #333333;
+  --color-outline: #E0E0E0;
+  --color-surface-highest: #F0F0F0;
+  
+  --color-status-normal: #10B981;
+  --color-status-warning: #F59E0B;
+  --color-status-critical: #EF4444;
+  --color-status-inactive: #616161;
+
+  --color-bg: #F8F9FA;
+}
+
+
+
+@layer base {
+  * {
+    box-sizing: border-box;
+    padding: 0;
+    margin: 0;
+  }
+
+  html, body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--color-bg);
+    color: var(--color-on-surface);
+    overflow-x: hidden;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-bg);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-outline);
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-surface-highest);
+  }
+}
+
+@layer utilities {
+  .glass {
+    @apply bg-white/20 backdrop-blur-md border border-white/30;
+  }
+
+  .card {
+    @apply bg-surface rounded-[10px] border border-outline p-6 transition-shadow duration-200 hover:shadow-sm;
+  }
+
+  /* Leaflet map overrides */
+  .leaflet-container {
+    font-family: 'Inter', sans-serif !important;
+    z-index: 1;
+  }
+  .leaflet-popup-content-wrapper {
+    background: var(--color-surface) !important;
+    color: var(--color-on-surface) !important;
+    border-radius: 14px !important;
+    border: 1px solid var(--color-outline) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18) !important;
+  }
+  .leaflet-popup-tip {
+    background: var(--color-surface) !important;
+    border-bottom: 1px solid var(--color-outline) !important;
+    border-right: 1px solid var(--color-outline) !important;
+  }
+}
