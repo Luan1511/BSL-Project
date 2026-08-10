@@ -7,7 +7,7 @@ Cách khởi chạy toàn bộ hệ thống BlackSoldierFarm:
 >> Bash
 docker compose up -d --build
 
->> Các cổng dịch vụ sau khi khởi chạy:
+Frontend Web UI (Next.js): http://localhost:3000
 
 Backend (FastAPI): http://localhost:8000
 
@@ -17,7 +17,8 @@ PgAdmin Web UI: http://localhost:5050
 
 MinIO Console UI: http://localhost:9001
 
-MQTT Broker: localhost:1883
+MQTT Broker (TCP): localhost:18883
+MQTT Broker (WebSocket): localhost:9002
 
 
 

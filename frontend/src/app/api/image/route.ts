@@ -1,12 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Client } from 'minio';
 
+const minioHost = process.env.MINIO_HOST || process.env.MINIO_ENDPOINT || 'obstinate-doubling-directly.ngrok-free.dev';
+const minioPort = parseInt(process.env.MINIO_PORT || '443', 10);
+const minioUseSSL = process.env.MINIO_USE_SSL !== undefined ? process.env.MINIO_USE_SSL === 'true' : true;
+const minioAccessKey = process.env.MINIO_ROOT_USER || process.env.MINIO_ACCESS_KEY || 'admin';
+const minioSecretKey = process.env.MINIO_ROOT_PASSWORD || process.env.MINIO_SECRET_KEY || '12345678';
+
 const minioClient = new Client({
-  endPoint: 'obstinate-doubling-directly.ngrok-free.dev',
-  port: 443,
-  useSSL: true,
-  accessKey: 'admin',
-  secretKey: '12345678',
+  endPoint: minioHost,
+  port: minioPort,
+  useSSL: minioUseSSL,
+  accessKey: minioAccessKey,
+  secretKey: minioSecretKey,
   region: 'us-east-1'
 });
 

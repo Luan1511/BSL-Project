@@ -80,7 +80,7 @@ services:
     container_name: bsl-mqtt
     restart: unless-stopped
     ports:
-      - "1883:1883"   # MQTT TCP
+      - "${MQTT_HOST_PORT:-18883}:1883"   # MQTT TCP (Host port 18883 to avoid Windows Hyper-V port exclusion on 1883)
       - "9002:9001"   # MQTT WebSocket (for browser clients)
     volumes:
       - ./docker/mosquitto/config:/mosquitto/config:ro
@@ -129,6 +129,26 @@ services:
       timeout: 5s
       retries: 3
       start_period: 15s
+
+  # ──────────────────────────────────────────────────────────────────
+  # 6. Next.js Frontend
+  # ──────────────────────────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    container_name: bsl-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    networks:
+      - bsl-net
+    depends_on:
+      - backend
 
 # ──────────────────────────────────────────────────────────────────
 # Networks
