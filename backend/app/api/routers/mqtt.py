@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 
 from uuid import UUID
 
-from app.api.dependencies import get_command_service, get_current_user, get_mqtt_publisher
+from app.api.dependencies import get_command_service, get_current_user, get_mqtt_publisher, require_admin
 from app.schemas.command import CommandAck
 from app.mqtt.publisher import MQTTPublisher
 from app.services.command_service import CommandService
@@ -21,7 +21,7 @@ async def mqtt_status(user: dict[str, object] = Depends(get_current_user)) -> di
 async def publish_test_message(
     payload: dict[str, object],
     publisher: MQTTPublisher = Depends(get_mqtt_publisher),
-    user: dict[str, object] = Depends(get_current_user),
+    user: dict[str, object] = Depends(require_admin),
 ) -> dict[str, object]:
     device_id = str(payload.get("device_id", "demo"))
     message = str(payload.get("message", "hello"))

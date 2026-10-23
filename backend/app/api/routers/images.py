@@ -4,7 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile, File, status
 
-from app.api.dependencies import get_current_user, get_image_service, get_waste_level_service
+from app.api.dependencies import get_current_user, get_image_service, get_waste_level_service, require_admin
 from app.core.exceptions import NotFoundError
 from app.schemas.image import ImageCreate, ImageRead
 from app.services.image_service import ImageService
@@ -87,7 +87,7 @@ async def delete_image(
     device_id: UUID,
     image_id: UUID,
     service: ImageService = Depends(get_image_service),
-    user: dict[str, object] = Depends(get_current_user),
+    user: dict[str, object] = Depends(require_admin),
 ) -> Response:
     """Delete an image from MinIO and remove its database record."""
     try:

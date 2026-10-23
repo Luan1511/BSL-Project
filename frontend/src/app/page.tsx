@@ -9,6 +9,7 @@ import FleetList from '@/components/views/FleetList/FleetList';
 import ControlStation from '@/components/views/ControlStation/ControlStation';
 import { useApi } from '@/hooks/useApi';
 import { BinData } from '@/data/mockData';
+import { getTokenRole } from '@/lib/auth';
 
 export default function Home() {
   const [activeView, setActiveView] = useState(0);
@@ -28,18 +29,8 @@ export default function Home() {
         return;
       }
       setIsAuthenticated(true);
-    }
-
-    // Check if the URL has #admin
-    if (typeof window !== 'undefined') {
-      setIsAdmin(window.location.hash === '#admin');
-      
-      const handleHashChange = () => {
-        setIsAdmin(window.location.hash === '#admin');
-      };
-      
-      window.addEventListener('hashchange', handleHashChange);
-      return () => window.removeEventListener('hashchange', handleHashChange);
+      // Admin UI follows the role in the login token
+      setIsAdmin(getTokenRole(token) === 'admin');
     }
   }, []);
 

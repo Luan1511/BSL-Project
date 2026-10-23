@@ -1,6 +1,7 @@
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.api.dependencies import get_current_user
 from app.api.routers import alerts, devices, users
 
 
@@ -55,7 +56,7 @@ def test_list_users_endpoint() -> None:
             return [{"id": "33333333-3333-3333-3333-333333333333", "email": "user@example.com", "full_name": "Test User", "role": "viewer", "is_active": True}]
 
     app.dependency_overrides[users.get_user_service] = lambda: StubUserService()
-    app.dependency_overrides[users.get_current_user] = lambda: {"sub": "test", "role": "admin"}
+    app.dependency_overrides[get_current_user] = lambda: {"sub": "test", "role": "admin"}
     try:
         response = client.get("/users", headers={"Authorization": "Bearer test-token"})
     finally:

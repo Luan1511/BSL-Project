@@ -79,3 +79,11 @@ async def get_current_user(
     except AuthenticationError as exc:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(exc)) from exc
     return payload
+
+
+async def require_admin(
+    user: Annotated[dict[str, object], Depends(get_current_user)],
+) -> dict[str, object]:
+    if user.get("role") != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin privileges required")
+    return user

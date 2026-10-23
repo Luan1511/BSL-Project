@@ -4,7 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends
 
-from app.api.dependencies import get_alert_service, get_current_user, get_device_service
+from app.api.dependencies import get_alert_service, get_current_user, get_device_service, require_admin
 from app.schemas.alert import AlertRead
 from app.schemas.device import DeviceCreate, DeviceRead, DeviceUpdate, WasteStatusRead
 from app.services.alert_service import AlertService
@@ -36,7 +36,7 @@ async def get_device(
 async def create_device(
     payload: DeviceCreate,
     service: DeviceService = Depends(get_device_service),
-    user: dict[str, object] = Depends(get_current_user),
+    user: dict[str, object] = Depends(require_admin),
 ) -> DeviceRead:
     device = await service.create_device(payload.model_dump())
     return DeviceRead.model_validate(device)
@@ -47,7 +47,7 @@ async def update_device(
     device_id: UUID,
     payload: DeviceUpdate,
     service: DeviceService = Depends(get_device_service),
-    user: dict[str, object] = Depends(get_current_user),
+    user: dict[str, object] = Depends(require_admin),
 ) -> DeviceRead:
     """Partial update — send only the fields you want to change.
     Commonly used to set / correct lat & long coordinates for a device.
