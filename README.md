@@ -45,6 +45,13 @@ MQTT TCP / WebSocket: 100.120.184.26:18883 / 9002 (tunnel không chuyển MQTT T
 
 Tunnel: service `cloudflared` (profile `tunnel`, bật bằng `COMPOSE_PROFILES=tunnel` trong `.env`), cấu hình ở `docker/cloudflared/config.yml` + file credentials `<tunnel-id>.json` (gitignored, chỉ có trên server). Thêm hostname: sửa `ingress` trong `config.yml`, tạo DNS bằng `cloudflared tunnel route dns bsl-server1 <host>` (cần `cert.pem` từ `cloudflared tunnel login`, xóa sau khi dùng), rồi `docker compose restart cloudflared`.
 
+Import data cũ từ Firebase (ảnh `camera_history` → MinIO + `images`, lịch sử khí → `telemetry`, vị trí → `devices`, giữ timestamp gốc; chạy lại an toàn, chỉ thêm phần còn thiếu):
+
+>> Bash
+docker compose run --rm --no-deps -T -v "$PWD/scripts:/scripts:ro" backend python /scripts/import_firebase.py --dry-run
+
+Bỏ `--dry-run` để import thật; `--include-hidden` để lấy cả ảnh đã ẩn (`isHidden`).
+
 
 
 Template YAML:

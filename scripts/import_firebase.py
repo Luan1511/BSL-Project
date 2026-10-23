@@ -1,0 +1,224 @@
+"""Import legacy Firebase Realtime Database data into the BSL stack.
+
+Copies, keeping the original Firebase timestamps:
+  camera_history/<device>/<push-id>                       -> MinIO bsl-images + images rows
+  devices/<device>/current_bin_status/gas_sensor/history  -> telemetry (nh3 / metrics.ch4_ppm)
+  devices/<device>/location                               -> devices.lat / devices.long
+
+Devices missing from the web DB (e.g. BSFL_BIN_03, BSFL_BIN_04) are created.
+Idempotent: row ids are derived from the Firebase path, so re-running only
+imports what is not there yet.
+
+Only needs the backend image (asyncpg + minio) and the compose network:
+  docker compose run --rm --no-deps -T -v "$PWD/scripts:/scripts:ro" \
+      backend python /scripts/import_firebase.py --dry-run
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import base64
+import io
+import json
+import os
+import urllib.parse
+import urllib.request
+import uuid
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+
+import asyncpg
+from minio import Minio
+
+DEFAULT_DATABASES = [
+    "bsf-project-9eea6-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project-bsl-default-rtdb.asia-southeast1.firebasedatabase.app",
+]
+BUCKET = "bsl-images"
+# Firebase push ids start with 8 chars encoding the creation time in ms
+PUSH_CHARS = "-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz"
+# Fields of a gas history entry that describe time, not measurements
+TIME_FIELDS = {"timestamp", "recorded_at", "year", "month", "day", "hour", "minute", "second"}
+
+
+def fb_get(db: str, path: str, shallow: bool = False):
+    url = f"https://{db}/{urllib.parse.quote(path)}.json" + ("?shallow=true" if shallow else "")
+    with urllib.request.urlopen(url, timeout=120) as resp:
+        return json.load(resp)
+
+
+def push_id_ms(key: str) -> int | None:
+    if len(key) != 20 or any(ch not in PUSH_CHARS for ch in key[:8]):
+        return None
+    ms = 0
+    for ch in key[:8]:
+        ms = ms * 64 + PUSH_CHARS.index(ch)
+    return ms
+
+
+def entry_time(value, key: str) -> datetime | None:
+    ms = value if isinstance(value, (int, float)) and value > 1e12 else push_id_ms(key)
+    return datetime.fromtimestamp(ms / 1000, tz=timezone.utc) if ms else None
+
+
+def stable_id(*parts: str) -> uuid.UUID:
+    return uuid.uuid5(uuid.NAMESPACE_URL, "firebase://" + "/".join(parts))
+
+
+def decode_jpeg(blob) -> bytes | None:
+    if not isinstance(blob, str) or "base64," not in blob:
+        return None
+    try:
+        data = base64.b64decode(blob.split("base64,", 1)[1])
+    except ValueError:
+        return None
+    return data if data[:2] == b"\xff\xd8" else None
+
+
+async def ensure_device(conn, code: str, dry_run: bool, stats: Counter) -> uuid.UUID:
+    row = await conn.fetchrow("SELECT id FROM devices WHERE device_id = $1", code)
+    if row:
+        return row["id"]
+    stats["devices_created"] += 1
+    if dry_run:
+        return stable_id("device", code)
+    name = f"Thùng nuôi BSF #{code.rsplit('_', 1)[-1]}"
+    return await conn.fetchval(
+        "INSERT INTO devices (device_id, name, is_active) VALUES ($1, $2, TRUE) RETURNING id", code, name
+    )
+
+
+async def import_location(conn, db: str, code: str, dev_id: uuid.UUID, dry_run: bool, stats: Counter) -> None:
+    loc = fb_get(db, f"devices/{code}/location")
+    if not isinstance(loc, dict):
+        loc = fb_get(db, f"devices/{code}/current_bin_status") or {}
+    lat, lng = loc.get("lat"), loc.get("lng", loc.get("long"))
+    if not isinstance(lat, (int, float)) or not isinstance(lng, (int, float)):
+        return
+    if dry_run:
+        stats["locations"] += 1
+        return
+    result = await conn.execute(
+        "UPDATE devices SET lat = $2, long = $3, updated_at = NOW() "
+        "WHERE id = $1 AND (lat IS DISTINCT FROM $2 OR long IS DISTINCT FROM $3)",
+        dev_id, float(lat), float(lng),
+    )
+    stats["locations"] += int(result.split()[-1])
+
+
+async def import_gas_history(conn, db: str, code: str, dev_id: uuid.UUID, dry_run: bool, stats: Counter) -> None:
+    path = f"devices/{code}/current_bin_status/gas_sensor/history"
+    history = fb_get(db, path) or {}
+    rows = []
+    for key, item in history.items():
+        if not isinstance(item, dict):
+            continue
+        time = entry_time(item.get("timestamp"), key)
+        metrics = {k: v for k, v in item.items() if k not in TIME_FIELDS and isinstance(v, (int, float))}
+        if time is None or not metrics:
+            stats["telemetry_invalid"] += 1
+            continue
+        nh3 = metrics.pop("nh3_ppm", None)
+        metrics["source"] = f"firebase:{db.split('-default-rtdb')[0]}"
+        rows.append((stable_id(db, path, key), time, dev_id, nh3, json.dumps(metrics)))
+    if dry_run:
+        stats["telemetry_found"] += len(rows)
+        return
+    before = await conn.fetchval("SELECT count(*) FROM telemetry WHERE device_id = $1", dev_id)
+    await conn.executemany(
+        "INSERT INTO telemetry (id, time, device_id, nh3, metrics) VALUES ($1, $2, $3, $4, $5::jsonb) "
+        "ON CONFLICT DO NOTHING",
+        rows,
+    )
+    after = await conn.fetchval("SELECT count(*) FROM telemetry WHERE device_id = $1", dev_id)
+    stats["telemetry_inserted"] += after - before
+    stats["telemetry_skipped_existing"] += len(rows) - (after - before)
+
+
+async def import_images(conn, minio: Minio, db: str, code: str, dev_id: uuid.UUID, args, stats: Counter) -> None:
+    path = f"camera_history/{code}"
+    keys = sorted(fb_get(db, path, shallow=True) or {})
+    ids = {key: stable_id(db, path, key) for key in keys}
+    existing = {r["id"] for r in await conn.fetch("SELECT id FROM images WHERE id = ANY($1::uuid[])", list(ids.values()))}
+    todo = [key for key in keys if ids[key] not in existing]
+    stats["images_found"] += len(keys)
+    stats["images_skipped_existing"] += len(keys) - len(todo)
+    if args.dry_run:
+        if todo:  # validate one image so the dry run catches format problems
+            sample = fb_get(db, f"{path}/{todo[-1]}") or {}
+            print(f"    sample {todo[-1]}: jpeg={'ok' if decode_jpeg(sample.get('image')) else 'INVALID'}, "
+                  f"time={entry_time(sample.get('timestamp'), todo[-1])}")
+        return
+
+    with ThreadPoolExecutor(args.workers) as pool:
+        for start in range(0, len(todo), args.workers * 4):
+            chunk = todo[start:start + args.workers * 4]
+            for key, entry in zip(chunk, pool.map(lambda k: fb_get(db, f"{path}/{k}"), chunk)):
+                if not isinstance(entry, dict):
+                    stats["images_invalid"] += 1
+                    continue
+                if entry.get("isHidden") and not args.include_hidden:
+                    stats["images_hidden_skipped"] += 1
+                    continue
+                data, time = decode_jpeg(entry.get("image")), entry_time(entry.get("timestamp"), key)
+                if data is None or time is None:
+                    stats["images_invalid"] += 1
+                    continue
+                file_name = f"firebase_{time:%Y%m%dT%H%M%S}_{key}.jpg"
+                object_key = f"devices/{dev_id}/{file_name}"
+                minio.put_object(BUCKET, object_key, io.BytesIO(data), len(data), content_type="image/jpeg")
+                await conn.execute(
+                    "INSERT INTO images (id, device_id, file_name, object_key, content_type, created_at) "
+                    "VALUES ($1, $2, $3, $4, 'image/jpeg', $5) ON CONFLICT (id) DO NOTHING",
+                    ids[key], dev_id, file_name, object_key, time,
+                )
+                stats["images_inserted"] += 1
+                stats["image_bytes"] += len(data)
+            print(f"    {code}: {min(start + len(chunk), len(todo))}/{len(todo)} images processed", flush=True)
+
+
+async def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--db", action="append", help="Firebase RTDB host (repeatable); default: both legacy DBs")
+    parser.add_argument("--dry-run", action="store_true", help="only count what would be imported")
+    parser.add_argument("--include-hidden", action="store_true", help="also import images marked isHidden")
+    parser.add_argument("--workers", type=int, default=8, help="parallel Firebase downloads")
+    args = parser.parse_args()
+
+    conn = await asyncpg.connect(
+        host=os.getenv("POSTGRES_HOST", "localhost"),
+        port=int(os.getenv("POSTGRES_PORT", "5434")),
+        database=os.getenv("POSTGRES_DB", "bsl"),
+        user=os.getenv("POSTGRES_USER", "bsl"),
+        password=os.getenv("POSTGRES_PASSWORD", "123456"),
+    )
+    minio = Minio(
+        os.getenv("MINIO_ENDPOINT", "localhost:9000"),
+        access_key=os.getenv("MINIO_ROOT_USER", "admin"),
+        secret_key=os.getenv("MINIO_ROOT_PASSWORD", "12345678"),
+        secure=False,
+    )
+    if not args.dry_run and not minio.bucket_exists(BUCKET):
+        minio.make_bucket(BUCKET)
+
+    total = Counter()
+    try:
+        for db in args.db or DEFAULT_DATABASES:
+            print(f"== {db}{' (dry run)' if args.dry_run else ''}")
+            codes = set(fb_get(db, "devices", shallow=True) or {}) | set(fb_get(db, "camera_history", shallow=True) or {})
+            for code in sorted(codes):
+                stats = Counter()
+                dev_id = await ensure_device(conn, code, args.dry_run, stats)
+                await import_location(conn, db, code, dev_id, args.dry_run, stats)
+                await import_gas_history(conn, db, code, dev_id, args.dry_run, stats)
+                await import_images(conn, minio, db, code, dev_id, args, stats)
+                print(f"  {code}: " + ", ".join(f"{k}={v}" for k, v in sorted(stats.items())))
+                total.update(stats)
+    finally:
+        await conn.close()
+    print("TOTAL: " + ", ".join(f"{k}={v}" for k, v in sorted(total.items())))
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
