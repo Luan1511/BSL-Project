@@ -20,6 +20,31 @@ MinIO Console UI: http://localhost:9001
 MQTT Broker (TCP): localhost:18883
 MQTT Broker (WebSocket): localhost:9002
 
+Port và địa chỉ bind có thể đổi qua `.env` (`BIND_ADDR`, `FRONTEND_PORT`, `BACKEND_PORT`, `MINIO_API_PORT`, ... — xem `.env.sample`).
+
+
+Deploy lên Server 1 (khmt01@100.120.184.26):
+
+- Thư mục: `~/Luan_workspace/BSL_Project` (clone của repo này, compose project `bsl`).
+- `.env` trên server (chmod 600, không commit) chứa secret riêng và chỉ bind vào IP Tailscale `100.120.184.26`; `MINIO_IMAGE` trỏ tới image MinIO đã cache sẵn trên server.
+- Cập nhật: `cd ~/Luan_workspace/BSL_Project && git pull && docker compose up -d --build` (repo private: server cần quyền đọc GitHub, ví dụ deploy key)
+
+Public (HTTPS qua Cloudflare Tunnel `bsl-server1`, không cần mở port):
+
+Frontend: https://bsl.agriwatch.io.vn
+Backend: https://bsl-api.agriwatch.io.vn (Swagger: /docs)
+MinIO S3 (presigned URL ảnh): https://bsl-s3.agriwatch.io.vn
+
+Chỉ qua Tailscale:
+
+Frontend / Backend: http://100.120.184.26:3000 / http://100.120.184.26:8010
+MinIO API / Console: 100.120.184.26:9010 / http://100.120.184.26:9011
+PgAdmin: http://100.120.184.26:5050
+TimescaleDB: 100.120.184.26:5434
+MQTT TCP / WebSocket: 100.120.184.26:18883 / 9002 (tunnel không chuyển MQTT TCP)
+
+Tunnel: service `cloudflared` (profile `tunnel`, bật bằng `COMPOSE_PROFILES=tunnel` trong `.env`), cấu hình ở `docker/cloudflared/config.yml` + file credentials `<tunnel-id>.json` (gitignored, chỉ có trên server). Thêm hostname: sửa `ingress` trong `config.yml`, tạo DNS bằng `cloudflared tunnel route dns bsl-server1 <host>` (cần `cert.pem` từ `cloudflared tunnel login`, xóa sau khi dùng), rồi `docker compose restart cloudflared`.
+
 
 
 Template YAML:

@@ -14,7 +14,7 @@ services:
       POSTGRES_USER:     ${POSTGRES_USER:-bsl}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-123456}
     ports:
-      - "5434:5432"
+      - "${BIND_ADDR:-0.0.0.0}:${POSTGRES_HOST_PORT:-5434}:5432"
     volumes:
       - bsl-timescale-data:/var/lib/postgresql/data
       - ./database/init:/docker-entrypoint-initdb.d:ro
@@ -38,7 +38,7 @@ services:
       PGADMIN_DEFAULT_EMAIL:    ${PGADMIN_DEFAULT_EMAIL:-admin@example.com}
       PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-123456}
     ports:
-      - "5050:80"
+      - "${BIND_ADDR:-0.0.0.0}:${PGADMIN_PORT:-5050}:80"
     volumes:
       - bsl-pgadmin-data:/var/lib/pgadmin
     networks:
@@ -51,7 +51,8 @@ services:
   # 3. MinIO — S3-compatible object storage (images from ESP32-CAM)
   # ──────────────────────────────────────────────────────────────────
   minio:
-    image: minio/minio:latest
+    # minio/minio is no longer published on Docker Hub; override with a cached/mirrored tag if pulls fail
+    image: ${MINIO_IMAGE:-minio/minio:latest}
     container_name: bsl-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
@@ -59,8 +60,8 @@ services:
       MINIO_ROOT_USER:     ${MINIO_ROOT_USER:-admin}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-12345678}
     ports:
-      - "9000:9000"   # S3 API
-      - "9001:9001"   # Web console
+      - "${BIND_ADDR:-0.0.0.0}:${MINIO_API_PORT:-9000}:9000"       # S3 API
+      - "${BIND_ADDR:-0.0.0.0}:${MINIO_CONSOLE_PORT:-9001}:9001"   # Web console
     volumes:
       - bsl-minio-data:/data
     networks:
@@ -80,8 +81,8 @@ services:
     container_name: bsl-mqtt
     restart: unless-stopped
     ports:
-      - "${MQTT_HOST_PORT:-18883}:1883"   # MQTT TCP (Host port 18883 to avoid Windows Hyper-V port exclusion on 1883)
-      - "9002:9001"   # MQTT WebSocket (for browser clients)
+      - "${BIND_ADDR:-0.0.0.0}:${MQTT_HOST_PORT:-18883}:1883"   # MQTT TCP (Host port 18883 to avoid Windows Hyper-V port exclusion on 1883)
+      - "${BIND_ADDR:-0.0.0.0}:${MQTT_WS_PORT:-9002}:9001"   # MQTT WebSocket (for browser clients)
     volumes:
       - ./docker/mosquitto/config:/mosquitto/config:ro
       - ./docker/mosquitto/data:/mosquitto/data
@@ -105,7 +106,7 @@ services:
     container_name: bsl-backend
     restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "${BIND_ADDR:-0.0.0.0}:${BACKEND_PORT:-8000}:8000"
     env_file:
       - .env
     environment:
@@ -142,13 +143,44 @@ services:
     container_name: bsl-frontend
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "${BIND_ADDR:-0.0.0.0}:${FRONTEND_PORT:-3000}:3000"
     environment:
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+      # /api/image redirects the browser to a presigned MinIO URL, so this must be
+      # the host/port the browser can reach (not the internal "minio" hostname)
+      MINIO_HOST: ${MINIO_PUBLIC_HOST:-localhost}
+      MINIO_PORT: ${MINIO_PUBLIC_PORT:-${MINIO_API_PORT:-9000}}
+      MINIO_USE_SSL: ${MINIO_PUBLIC_SSL:-false}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-admin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-12345678}
     networks:
       - bsl-net
     depends_on:
       - backend
+
+  # ──────────────────────────────────────────────────────────────────
+  # 7. Cloudflare Tunnel — public HTTPS without opening inbound ports
+  #    Only started with the "tunnel" profile (COMPOSE_PROFILES=tunnel).
+  #    docker/cloudflared/ holds config.yml + tunnel credentials (gitignored);
+  #    ingress maps public hostnames to frontend:3000, backend:8000, minio:9000.
+  # ──────────────────────────────────────────────────────────────────
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: bsl-cloudflared
+    restart: unless-stopped
+    # Must be able to read docker/cloudflared/ (owned by the host user on the server)
+    user: ${CLOUDFLARED_USER:-nonroot}
+    command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
+    volumes:
+      - ./docker/cloudflared:/etc/cloudflared:ro
+    networks:
+      - bsl-net
+    depends_on:
+      - frontend
+      - backend
+      - minio
+    profiles:
+      - tunnel
 
 # ──────────────────────────────────────────────────────────────────
 # Networks
