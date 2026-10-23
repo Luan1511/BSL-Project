@@ -19,6 +19,7 @@ import { getTokenRole } from '@/lib/auth';
 const VIEW_SLUGS = ['tong-quan', 'ban-do', 'danh-sach', 'tram-dieu-khien', 'bao-hanh', 'tin-chi-carbon', 'tai-khoan'];
 const CONTROL_VIEW = 3;
 const WARRANTY_VIEW = 4;
+const ACCOUNT_VIEW = 6; // opened from the header avatar menu, not the sidebar
 
 const parseHash = (): { view: number; param: string | null } => {
   const [slug, ...rest] = decodeURIComponent(window.location.hash.replace(/^#/, '')).split('/');
@@ -148,7 +149,7 @@ export default function Home() {
             {waitForBins(() => <CarbonCredits bins={bins} />)}
           </div>
         );
-      case 6:
+      case ACCOUNT_VIEW:
         return (
           <div className="p-4 md:p-6 w-full max-w-[1200px] mx-auto">
             <AccountManager isAdmin={isAdmin} />
@@ -183,7 +184,7 @@ export default function Home() {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col h-full w-full overflow-hidden">
-        <Header toggleSidebar={toggleSidebar} />
+        <Header toggleSidebar={toggleSidebar} isAdmin={isAdmin} onOpenAccount={() => navigate(ACCOUNT_VIEW)} />
 
         <main className="flex-1 overflow-y-auto">
           {renderContent()}

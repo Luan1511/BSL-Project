@@ -12,3 +12,8 @@ export function getTokenRole(token: string | null): string | null {
     return null;
   }
 }
+
+export function logout(): void {
+  localStorage.removeItem('access_token');
+  window.location.href = '/login';
+}

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from 'next/link';
-import { LayoutDashboard, Map as MapIcon, List, SlidersHorizontal, Settings, ShieldAlert, Eye, ShieldCheck, Leaf, UserCog, Info, LogOut } from 'lucide-react';
+import { LayoutDashboard, Map as MapIcon, List, SlidersHorizontal, Settings, ShieldAlert, Eye, ShieldCheck, Leaf, Info, LogOut } from 'lucide-react';
+import { logout } from '@/lib/auth';
 
 interface SidebarProps {
   activeView: number;
@@ -16,13 +17,7 @@ const menuItems = [
   { icon: SlidersHorizontal, label: 'Trạm Điều Khiển' },
   { icon: ShieldCheck, label: 'Bảo Hành & Vật Tư' },
   { icon: Leaf, label: 'Tín Chỉ Carbon' },
-  { icon: UserCog, label: 'Tài Khoản' },
 ];
-
-const logout = () => {
-  localStorage.removeItem('access_token');
-  window.location.href = '/login';
-};
 
 export default function Sidebar({ activeView, setActiveView, isAdmin }: SidebarProps) {
   return (

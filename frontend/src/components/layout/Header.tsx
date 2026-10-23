@@ -3,12 +3,15 @@
 import { useState, useEffect, useRef } from 'react';
 import { Search, Bell, Settings, Menu, AlertTriangle, AlertCircle } from 'lucide-react';
 import { useApi } from '@/hooks/useApi';
+import AccountMenu from '@/components/layout/AccountMenu';
 
 interface HeaderProps {
   toggleSidebar: () => void;
+  isAdmin: boolean;
+  onOpenAccount: () => void;
 }
 
-export default function Header({ toggleSidebar }: HeaderProps) {
+export default function Header({ toggleSidebar, isAdmin, onOpenAccount }: HeaderProps) {
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [isLoadingNotif, setIsLoadingNotif] = useState(false);
@@ -116,8 +119,8 @@ export default function Header({ toggleSidebar }: HeaderProps) {
         <Settings size={22} />
       </button>
 
-      {/* Avatar */}
-      <div className="w-[34px] h-[34px] md:w-10 md:h-10 rounded-lg md:rounded-[10px] bg-gradient-to-br from-primary to-[#1A1A1A]/80 flex-shrink-0" />
+      {/* Avatar — account menu (profile, user management, logout) */}
+      <AccountMenu isAdmin={isAdmin} onOpenAccount={onOpenAccount} />
     </div>
   );
 }
