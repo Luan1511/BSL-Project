@@ -1,6 +1,7 @@
 "use client";
 
-import { LayoutDashboard, Map as MapIcon, List, SlidersHorizontal, Settings, ShieldAlert, Eye } from 'lucide-react';
+import Link from 'next/link';
+import { LayoutDashboard, Map as MapIcon, List, SlidersHorizontal, Settings, ShieldAlert, Eye, ShieldCheck, Leaf, UserCog, Info, LogOut } from 'lucide-react';
 
 interface SidebarProps {
   activeView: number;
@@ -13,7 +14,15 @@ const menuItems = [
   { icon: MapIcon, label: 'Bản Đồ Thông Minh' },
   { icon: List, label: 'Danh Sách Thùng' },
   { icon: SlidersHorizontal, label: 'Trạm Điều Khiển' },
+  { icon: ShieldCheck, label: 'Bảo Hành & Vật Tư' },
+  { icon: Leaf, label: 'Tín Chỉ Carbon' },
+  { icon: UserCog, label: 'Tài Khoản' },
 ];
+
+const logout = () => {
+  localStorage.removeItem('access_token');
+  window.location.href = '/login';
+};
 
 export default function Sidebar({ activeView, setActiveView, isAdmin }: SidebarProps) {
   return (
@@ -48,6 +57,13 @@ export default function Sidebar({ activeView, setActiveView, isAdmin }: SidebarP
             </button>
           );
         })}
+        <Link
+          href="/about"
+          className="flex items-center gap-3 p-3 px-4 rounded-[10px] w-full text-left transition-all duration-200 hover:bg-black/5"
+        >
+          <Info size={20} className="text-on-surface opacity-70" />
+          <span className="text-sm font-medium text-on-surface opacity-70">Giới Thiệu HTX</span>
+        </Link>
       </div>
 
       {/* Mode badge */}
@@ -67,6 +83,13 @@ export default function Sidebar({ activeView, setActiveView, isAdmin }: SidebarP
         <button className="flex items-center gap-3 p-3 px-4 bg-transparent hover:bg-black/5 rounded-[10px] w-full text-left transition-all duration-200">
           <Settings size={20} className="text-on-surface opacity-70" />
           <span className="text-sm font-medium text-on-surface opacity-70">Cấu Hình</span>
+        </button>
+        <button
+          onClick={logout}
+          className="flex items-center gap-3 p-3 px-4 bg-transparent hover:bg-red-500/10 rounded-[10px] w-full text-left transition-all duration-200"
+        >
+          <LogOut size={20} className="text-red-500 opacity-80" />
+          <span className="text-sm font-medium text-red-500 opacity-90">Đăng Xuất</span>
         </button>
       </div>
     </div>

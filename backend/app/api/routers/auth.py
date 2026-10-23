@@ -17,8 +17,6 @@ def get_auth_service(session: AsyncSession = Depends(get_session)) -> AuthServic
 
 @router.post("/login", response_model=TokenResponse)
 async def login(payload: LoginRequest, service: AuthService = Depends(get_auth_service)) -> TokenResponse:
-    if payload.email == "admin@example.com" and payload.password == "123456":
-        await service.ensure_seed_admin()
     result = await service.login(payload.email, payload.password)
     return TokenResponse(**result)
 

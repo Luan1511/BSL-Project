@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { api } from '@/lib/api';
 import { LogIn } from 'lucide-react';
 
@@ -97,6 +98,11 @@ export default function LoginPage() {
             
           </form>
         </div>
+        <p className="mt-4 text-center text-sm text-slate-500">
+          <Link href="/about" className="font-medium text-slate-700 hover:underline">
+            Giới thiệu Hợp tác xã Công nghệ nông nghiệp xanh và Tuần hoàn Đà Nẵng
+          </Link>
+        </p>
       </div>
     </div>
   );

@@ -2,6 +2,44 @@ import { useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api';
 import { BinData, MockData } from '@/data/mockData';
 
+export type UserRole = 'admin' | 'viewer';
+
+export interface UserAccount {
+  id: string;
+  email: string;
+  full_name: string | null;
+  role: UserRole | string;
+  is_active: boolean;
+  created_at: string | null;
+}
+
+export interface UserCreatePayload {
+  email: string;
+  full_name?: string | null;
+  password: string;
+  role: UserRole;
+  is_active: boolean;
+}
+
+export interface UserUpdatePayload {
+  full_name?: string | null;
+  role?: UserRole;
+  is_active?: boolean;
+  password?: string;
+}
+
+// Turns a FastAPI error response (string detail or 422 validation list) into one message
+export const apiErrorMessage = (err: unknown, fallback: string): string => {
+  const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+  if (typeof detail === 'string') return detail;
+  if (Array.isArray(detail) && detail.length > 0) {
+    return detail
+      .map((d: { loc?: (string | number)[]; msg?: string }) => `${(d.loc || []).slice(-1)[0] ?? ''}: ${d.msg ?? ''}`)
+      .join('; ');
+  }
+  return fallback;
+};
+
 export const useApi = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -166,6 +204,35 @@ export const useApi = () => {
     }
   }, []);
 
+  // Account management — these throw so the UI can show the backend's error message
+  const getMe = useCallback(async (): Promise<UserAccount> => {
+    const { data } = await api.get('/users/me');
+    return data;
+  }, []);
+
+  const listUsers = useCallback(async (): Promise<UserAccount[]> => {
+    const { data } = await api.get('/users');
+    return data;
+  }, []);
+
+  const createUser = useCallback(async (payload: UserCreatePayload): Promise<UserAccount> => {
+    const { data } = await api.post('/users', payload);
+    return data;
+  }, []);
+
+  const updateUser = useCallback(async (userId: string, payload: UserUpdatePayload): Promise<UserAccount> => {
+    const { data } = await api.patch(`/users/${userId}`, payload);
+    return data;
+  }, []);
+
+  const deleteUser = useCallback(async (userId: string): Promise<void> => {
+    await api.delete(`/users/${userId}`);
+  }, []);
+
+  const changeMyPassword = useCallback(async (currentPassword: string, newPassword: string): Promise<void> => {
+    await api.post('/users/me/password', { current_password: currentPassword, new_password: newPassword });
+  }, []);
+
   return {
     loading,
     error,
@@ -176,5 +243,11 @@ export const useApi = () => {
     getDeviceImageUrl,
     getDeviceAlerts,
     getAllAlerts,
+    getMe,
+    listUsers,
+    createUser,
+    updateUser,
+    deleteUser,
+    changeMyPassword,
   };
 };

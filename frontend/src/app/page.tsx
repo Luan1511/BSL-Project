@@ -1,24 +1,56 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Sidebar from '@/components/layout/Sidebar';
 import Header from '@/components/layout/Header';
 import StatusOverview from '@/components/views/Dashboard/StatusOverview';
 import SmartMap from '@/components/views/SmartMap/SmartMap';
 import FleetList from '@/components/views/FleetList/FleetList';
 import ControlStation from '@/components/views/ControlStation/ControlStation';
+import WarrantyCenter, { WarrantyTab } from '@/components/views/Warranty/WarrantyCenter';
+import CarbonCredits from '@/components/views/Carbon/CarbonCredits';
+import AccountManager from '@/components/views/Accounts/AccountManager';
 import { useApi } from '@/hooks/useApi';
 import { BinData } from '@/data/mockData';
 import { getTokenRole } from '@/lib/auth';
 
+// URL hash per view (index = sidebar order), e.g. "#bao-hanh/orders" or "#tram-dieu-khien/<bin id>",
+// so a refresh or Back/Forward keeps the page that was open.
+const VIEW_SLUGS = ['tong-quan', 'ban-do', 'danh-sach', 'tram-dieu-khien', 'bao-hanh', 'tin-chi-carbon', 'tai-khoan'];
+const CONTROL_VIEW = 3;
+const WARRANTY_VIEW = 4;
+
+const parseHash = (): { view: number; param: string | null } => {
+  const [slug, ...rest] = decodeURIComponent(window.location.hash.replace(/^#/, '')).split('/');
+  const view = VIEW_SLUGS.indexOf(slug);
+  return { view: view === -1 ? 0 : view, param: rest.join('/') || null };
+};
+
 export default function Home() {
   const [activeView, setActiveView] = useState(0);
+  const [viewParam, setViewParam] = useState<string | null>(null);
   const [isSidebarOpen, setSidebarOpen] = useState(false);
-  const [controlBinId, setControlBinId] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [bins, setBins] = useState<BinData[]>([]);
-  const { getDevices, loading } = useApi();
+  const [binsLoaded, setBinsLoaded] = useState(false);
+  const { getDevices } = useApi();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  const applyHash = useCallback(() => {
+    const { view, param } = parseHash();
+    setActiveView(view);
+    setViewParam(param);
+  }, []);
+
+  // replace = true for in-page changes (selected bin, sub-tab) so Back skips them
+  const navigate = useCallback((view: number, param: string | null = null, replace = false) => {
+    setActiveView(view);
+    setViewParam(param);
+    const hash = `#${VIEW_SLUGS[view]}${param ? `/${encodeURIComponent(param)}` : ''}`;
+    if (window.location.hash !== hash) {
+      window.history[replace ? 'replaceState' : 'pushState'](null, '', hash);
+    }
+  }, []);
 
   useEffect(() => {
     // Check Auth
@@ -31,59 +63,95 @@ export default function Home() {
       setIsAuthenticated(true);
       // Admin UI follows the role in the login token
       setIsAdmin(getTokenRole(token) === 'admin');
+      applyHash();
+      window.addEventListener('popstate', applyHash);
+      return () => window.removeEventListener('popstate', applyHash);
     }
-  }, []);
+  }, [applyHash]);
+
+  const refreshData = useCallback(() => {
+    getDevices().then((data) => {
+      setBins(data);
+      setBinsLoaded(true);
+    });
+  }, [getDevices]);
 
   useEffect(() => {
     if (isAuthenticated) {
       refreshData();
     }
-  }, [isAuthenticated, getDevices]);
-
-  const refreshData = () => {
-    getDevices().then((data) => setBins(data));
-  };
+  }, [isAuthenticated, refreshData]);
 
   const toggleSidebar = () => setSidebarOpen(!isSidebarOpen);
+
+  const openControl = (id: string) => navigate(CONTROL_VIEW, id);
 
   if (!isAuthenticated) {
     return <div className="min-h-screen bg-slate-950 flex items-center justify-center text-white">Đang tải...</div>;
   }
+
+  const waitForBins = (content: () => React.ReactNode) => {
+    if (!binsLoaded) {
+      return <div className="py-20 text-center text-sm text-on-surface opacity-50">Đang tải dữ liệu thiết bị...</div>;
+    }
+    return content();
+  };
 
   const renderContent = () => {
     switch (activeView) {
       case 0:
         return (
           <div className="p-4 md:p-6 w-full max-w-[1200px] mx-auto">
-            <StatusOverview bins={bins} onNavigateToControl={(id) => {
-              setControlBinId(id);
-              setActiveView(3);
-            }} />
+            <StatusOverview bins={bins} onNavigateToControl={openControl} />
           </div>
         );
       case 1:
         return (
           <div className="p-4 md:p-6 w-full h-[calc(100vh-70px)]">
-            <SmartMap bins={bins} isAdmin={isAdmin} refreshData={refreshData} />
+            <SmartMap bins={bins} isAdmin={isAdmin} refreshData={refreshData} onNavigateToControl={openControl} />
           </div>
         );
       case 2:
         return (
           <div className="p-4 md:p-6 w-full max-w-[1200px] mx-auto">
-            <FleetList bins={bins} onNavigateToControl={(id) => {
-              setControlBinId(id);
-              setActiveView(3);
-            }} />
+            <FleetList bins={bins} onNavigateToControl={openControl} />
           </div>
         );
-      case 3:
+      case CONTROL_VIEW:
         return (
           <div className="p-4 md:p-6 w-full max-w-[1200px] mx-auto">
-            <ControlStation 
-              bins={bins} 
-              initialBinId={controlBinId} 
-              isAdmin={isAdmin} 
-            />
+            {waitForBins(() => bins.length === 0 ? (
+              <div className="card text-sm text-on-surface opacity-60 text-center">Chưa có thiết bị nào.</div>
+            ) : (
+              <ControlStation
+                // remount when the bin comes from the URL (Back/Forward, links from other views)
+                key={viewParam ?? 'default'}
+                bins={bins}
+                initialBinId={bins.some((b) => b.id === viewParam) ? viewParam : null}
+                isAdmin={isAdmin}
+                onSelectBin={(id) => navigate(CONTROL_VIEW, id, true)}
+              />
+            ))}
+          </div>
+        );
+      case WARRANTY_VIEW:
+        return (
+          <div className="p-4 md:p-6 w-full max-w-[1200px] mx-auto">
+            {waitForBins(() => (
+              <WarrantyCenter bins={bins} tab={viewParam} onTabChange={(tab: WarrantyTab) => navigate(WARRANTY_VIEW, tab, true)} />
+            ))}
+          </div>
+        );
+      case 5:
+        return (
+          <div className="p-4 md:p-6 w-full max-w-[1200px] mx-auto">
+            {waitForBins(() => <CarbonCredits bins={bins} />)}
+          </div>
+        );
+      case 6:
+        return (
+          <div className="p-4 md:p-6 w-full max-w-[1200px] mx-auto">
+            <AccountManager isAdmin={isAdmin} />
           </div>
         );
       default:
@@ -95,7 +163,7 @@ export default function Home() {
     <div className="flex h-screen w-full overflow-hidden">
       {/* Mobile Sidebar Overlay */}
       {isSidebarOpen && (
-        <div 
+        <div
           className="fixed inset-0 bg-black/20 backdrop-blur-sm z-20 md:hidden transition-all"
           onClick={() => setSidebarOpen(false)}
         />
@@ -103,10 +171,10 @@ export default function Home() {
 
       {/* Sidebar */}
       <div className={`fixed md:relative z-30 h-full transition-transform duration-300 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
-        <Sidebar 
-          activeView={activeView} 
+        <Sidebar
+          activeView={activeView}
           setActiveView={(v) => {
-            setActiveView(v);
+            navigate(v);
             setSidebarOpen(false);
           }}
           isAdmin={isAdmin}
@@ -116,7 +184,7 @@ export default function Home() {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col h-full w-full overflow-hidden">
         <Header toggleSidebar={toggleSidebar} />
-        
+
         <main className="flex-1 overflow-y-auto">
           {renderContent()}
         </main>

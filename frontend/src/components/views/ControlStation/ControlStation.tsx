@@ -10,9 +10,10 @@ interface ControlStationProps {
   initialBinId: string | null;
   bins: BinData[];
   isAdmin: boolean;
+  onSelectBin?: (id: string) => void;
 }
 
-export default function ControlStation({ initialBinId, bins, isAdmin }: ControlStationProps) {
+export default function ControlStation({ initialBinId, bins, isAdmin, onSelectBin }: ControlStationProps) {
   const [selectedBin, setSelectedBin] = useState(initialBinId || bins[0].id);
   const [ch1, setCh1] = useState(false);
   const [ch2, setCh2] = useState(false);
@@ -90,7 +91,10 @@ export default function ControlStation({ initialBinId, bins, isAdmin }: ControlS
         <label className="text-[11px] font-semibold text-on-surface opacity-50 tracking-wide">CHỌN THÙNG</label>
         <select 
           value={selectedBin} 
-          onChange={(e) => setSelectedBin(e.target.value)}
+          onChange={(e) => {
+            setSelectedBin(e.target.value);
+            onSelectBin?.(e.target.value);
+          }}
           className="p-2.5 bg-surface-highest border border-outline rounded-lg text-on-surface text-sm outline-none"
         >
           {bins.map(b => (
@@ -340,8 +344,8 @@ function RelayControl({ icon: Icon, iconColor, title, subtitle, isOn, onChange, 
            <span className="text-[15px] font-semibold text-on-surface">{title}</span>
            <span className="text-xs text-on-surface opacity-50">{subtitle}</span>
          </div>
-       </div>Lịch sử hình ảnh
-       
+       </div>
+
        {isPulse ? (
          <button 
            className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all shadow-sm ${isOn ? 'bg-red-500 text-white cursor-not-allowed' : 'bg-surface-highest text-on-surface border border-outline hover:bg-black/5 active:scale-95'}`}
