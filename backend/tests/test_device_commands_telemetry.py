@@ -1,6 +1,7 @@
 import uuid
 from fastapi.testclient import TestClient
 from app.main import app
+from app.api.device_access import can_view
 from app.api.dependencies import get_current_user, get_device_service, get_command_service, get_telemetry_service, get_mqtt_publisher
 from app.api.routers import devices, commands, telemetry, mqtt
 from app.core.security import create_access_token
@@ -26,6 +27,7 @@ def test_create_and_get_device():
 
     app.dependency_overrides[get_device_service] = lambda: StubDeviceService()
     app.dependency_overrides[get_current_user] = lambda: {"sub": "test", "role": "admin"}
+    app.dependency_overrides[can_view] = app.dependency_overrides[get_current_user]
     try:
         # Test POST /devices
         resp_create = client.post(
@@ -74,6 +76,7 @@ def test_command_routes():
     app.dependency_overrides[get_command_service] = lambda: StubCommandService()
     app.dependency_overrides[get_mqtt_publisher] = lambda: StubMQTTPublisher()
     app.dependency_overrides[get_current_user] = lambda: {"sub": "test", "role": "admin"}
+    app.dependency_overrides[can_view] = app.dependency_overrides[get_current_user]
     try:
         # Test GET /devices/{id}/commands
         resp_list = client.get(f"/devices/{device_id_str}/commands")
@@ -107,7 +110,7 @@ def test_telemetry_routes():
             return [StubTelemetry()]
 
     app.dependency_overrides[get_telemetry_service] = lambda: StubTelemetryService()
-    app.dependency_overrides[get_current_user] = lambda: {"sub": "test", "role": "viewer"}
+    app.dependency_overrides[can_view] = lambda: {"sub": "test", "role": "viewer"}
     try:
         resp = client.get(f"/devices/{device_id_str}/telemetry")
         assert resp.status_code == 200
@@ -191,7 +194,7 @@ def test_admin_routes_reject_viewer_token():
     # Real signed token, so the full JWT -> role check path is exercised
     headers = {"Authorization": f"Bearer {create_access_token('viewer-id', 'viewer')}"}
     try:
-        assert client.get(f"/devices/{device_id_str}/commands", headers=headers).status_code == 200
+        assert client.get(f"/devices/{device_id_str}/commands", headers=headers).status_code == 401
         assert client.post(
             f"/devices/{device_id_str}/commands",
             json={"device_id": device_id_str, "command": "fan_on", "payload": {}},

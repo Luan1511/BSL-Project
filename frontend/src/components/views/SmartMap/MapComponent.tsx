@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from '@/components/common/Language';
 import { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
@@ -65,6 +66,7 @@ function MapEventHandler({ isEditMode, onMapClick }: { isEditMode: boolean, onMa
 }
 
 export default function MapComponent({ bins, onNavigateToControl, initialBinId, isAdmin, refreshData }: MapComponentProps) {
+  const { t } = useLanguage();
   const defaultCenter: [number, number] = [16.0544, 108.2022]; // Da Nang
   
   // States for Edit Mode
@@ -142,12 +144,12 @@ export default function MapComponent({ bins, onNavigateToControl, initialBinId, 
                 <div className="flex justify-between items-center border-b border-outline pb-2 mb-1">
                   <span className="font-semibold text-sm">{bin.name}</span>
                   <span className="px-1.5 py-[1px] rounded text-[10px] font-semibold" style={{backgroundColor: `${getStatusColor(bin.status)}1A`, color: getStatusColor(bin.status)}}>
-                    {getStatusLabel(bin.status)}
+                    {t(getStatusLabel(bin.status))}
                   </span>
                 </div>
                 <span className="text-xs font-medium opacity-80">{bin.location || bin.name}</span>
                 <div className="flex justify-between text-xs mt-1">
-                  <span>Mức đầy</span>
+                  <span>{t("Mức đầy")}</span>
                   <strong>{bin.fill}%</strong>
                 </div>
                 <div className="h-1 bg-outline rounded-sm mt-1">
@@ -156,9 +158,7 @@ export default function MapComponent({ bins, onNavigateToControl, initialBinId, 
                 <button 
                   className="mt-2 bg-primary text-on-primary border-none rounded-md p-2 w-full text-xs font-medium cursor-pointer"
                   onClick={() => onNavigateToControl?.(bin.id)}
-                >
-                  Xem Chi Tiết
-                </button>
+                >{t("Xem Chi Tiết")}</button>
               </div>
             </Popup>
           </Marker>
@@ -190,23 +190,21 @@ export default function MapComponent({ bins, onNavigateToControl, initialBinId, 
                 <path d="M18 2v6" />
                 <path d="M15 5h6" />
               </svg>
-              <span className="font-bold text-[15px] tracking-wide">Thêm Thùng</span>
+              <span className="font-bold text-[15px] tracking-wide">{t("Thêm Thùng")}</span>
             </button>
           ) : (
             <div className="bg-surface p-4 rounded-xl shadow-xl border border-outline animate-in fade-in zoom-in duration-200">
               <div className="flex items-center justify-between mb-3 gap-4">
-                <h3 className="text-sm font-bold m-0 text-on-surface">Quản lý Tọa Độ</h3>
+                <h3 className="text-sm font-bold m-0 text-on-surface">{t("Quản lý Tọa Độ")}</h3>
                 <button 
                   className="px-3 py-1.5 text-xs font-semibold rounded-md bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-colors"
                   onClick={() => setIsEditMode(false)}
-                >
-                  Hủy / Đóng
-                </button>
+                >{t("Hủy / Đóng")}</button>
               </div>
               
               <div className="flex flex-col gap-3 min-w-[250px]">
                 <div>
-                  <label className="text-xs font-semibold mb-1 block text-on-surface opacity-80">Chọn thùng rác:</label>
+                  <label className="text-xs font-semibold mb-1 block text-on-surface opacity-80">{t("Chọn thùng rác:")}</label>
                   <select 
                     className="w-full text-sm p-2 border border-outline bg-surface text-on-surface rounded-md focus:outline-none focus:border-primary"
                     value={selectedEditBinId}
@@ -219,18 +217,16 @@ export default function MapComponent({ bins, onNavigateToControl, initialBinId, 
                       }
                     }}
                   >
-                    <option value="" disabled>-- Chọn thùng rác --</option>
+                    <option value="" disabled>{t("-- Chọn thùng rác --")}</option>
                     {bins.map(b => (
                       <option key={b.id} value={b.id}>{b.name} ({b.id.slice(0,8)}...)</option>
                     ))}
                   </select>
                 </div>
-                <div className="text-[11px] opacity-60 italic text-on-surface mt-1">
-                  👉 Click vào bản đồ để thả ghim vị trí mới.
-                </div>
+                <div className="text-[11px] opacity-60 italic text-on-surface mt-1">{t("👉 Click vào bản đồ để thả ghim vị trí mới.")}</div>
                 <div className="flex gap-2">
                   <div className="flex-1">
-                    <label className="text-[10px] font-semibold block text-on-surface opacity-80 mb-1">Vĩ độ (Lat):</label>
+                    <label className="text-[10px] font-semibold block text-on-surface opacity-80 mb-1">{t("Vĩ độ (Lat):")}</label>
                     <input 
                       type="number" 
                       className="w-full text-xs p-1.5 border border-outline bg-surface text-on-surface rounded focus:outline-none focus:border-primary"
@@ -239,7 +235,7 @@ export default function MapComponent({ bins, onNavigateToControl, initialBinId, 
                     />
                   </div>
                   <div className="flex-1">
-                    <label className="text-[10px] font-semibold block text-on-surface opacity-80 mb-1">Kinh độ (Lng):</label>
+                    <label className="text-[10px] font-semibold block text-on-surface opacity-80 mb-1">{t("Kinh độ (Lng):")}</label>
                     <input 
                       type="number" 
                       className="w-full text-xs p-1.5 border border-outline bg-surface text-on-surface rounded focus:outline-none focus:border-primary"
@@ -261,7 +257,7 @@ export default function MapComponent({ bins, onNavigateToControl, initialBinId, 
                       }
                     }}
                   >
-                    {updating ? 'Đang lưu...' : 'Lưu Vị Trí'}
+                    {updating ? t('Đang lưu...') : t('Lưu Vị Trí')}
                   </button>
                   <button 
                     className="flex-1 bg-red-600/10 text-red-500 border border-red-500/30 text-xs font-semibold py-2 rounded-md disabled:opacity-50 hover:bg-red-500 hover:text-white transition-colors"
@@ -275,9 +271,7 @@ export default function MapComponent({ bins, onNavigateToControl, initialBinId, 
                         setIsEditMode(false); // Auto close on delete
                       }
                     }}
-                  >
-                    Xóa Tọa Độ
-                  </button>
+                  >{t("Xóa Tọa Độ")}</button>
                 </div>
               </div>
             </div>
@@ -287,22 +281,22 @@ export default function MapComponent({ bins, onNavigateToControl, initialBinId, 
 
       {/* Legend */}
       <div className="absolute top-3 right-3 bg-surface p-3 rounded-lg border border-outline shadow-md z-[1000]">
-        <div className="text-[10px] font-bold text-on-surface opacity-50 tracking-wide mb-2">CHÚ THÍCH</div>
+        <div className="text-[10px] font-bold text-on-surface opacity-50 tracking-wide mb-2">{t("CHÚ THÍCH")}</div>
         <div className="flex items-center gap-2 mb-1.5">
           <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
-          <span className="text-[11px] font-medium text-on-surface">Bình thường</span>
+          <span className="text-[11px] font-medium text-on-surface">{t("Bình thường")}</span>
         </div>
         <div className="flex items-center gap-2 mb-1.5">
           <div className="w-3 h-3 rounded-full bg-amber-500"></div>
-          <span className="text-[11px] font-medium text-on-surface">Gần đầy rác</span>
+          <span className="text-[11px] font-medium text-on-surface">{t("Gần đầy rác")}</span>
         </div>
         <div className="flex items-center gap-2 mb-1.5">
           <div className="w-3 h-3 rounded-full bg-red-500"></div>
-          <span className="text-[11px] font-medium text-on-surface">Đã đầy rác</span>
+          <span className="text-[11px] font-medium text-on-surface">{t("Đã đầy rác")}</span>
         </div>
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-gray-500"></div>
-          <span className="text-[11px] font-medium text-on-surface">Ngừng hoạt động</span>
+          <span className="text-[11px] font-medium text-on-surface">{t("Ngừng hoạt động")}</span>
         </div>
       </div>
       

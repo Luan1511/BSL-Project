@@ -186,6 +186,24 @@ class StorageService:
             logger.error("Presign failed for '%s': %s", object_name, exc)
             return None
 
+    async def read_bytes(self, object_name: str, max_bytes: int, bucket: str = _BUCKET_NAME) -> bytes:
+        client = self._get_client()
+        if client is None:
+            raise StorageError('Storage is unavailable')
+
+        def read() -> bytes:
+            response = client.get_object(bucket, object_name)
+            try:
+                return response.read(max_bytes + 1)
+            finally:
+                response.close()
+                response.release_conn()
+
+        try:
+            return await self._run_in_executor(read)
+        except Exception as exc:
+            raise StorageError('Could not read stored object') from exc
+
     async def delete_object(
         self,
         object_name: str,

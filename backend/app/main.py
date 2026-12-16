@@ -12,6 +12,7 @@ from app.api.routers.images import router as images_router
 from app.api.routers.mqtt import router as mqtt_router
 from app.api.routers.telemetry import router as telemetry_router
 from app.api.routers.users import router as users_router
+from app.api.routers.rearing import router as rearing_router
 from app.core.config import settings
 from app.core.logging import configure_logging
 from app.database import SessionLocal, initialize_database
@@ -19,9 +20,7 @@ from app.mqtt.command_worker import run_command_timeout_worker
 from app.mqtt.consumer import MQTTConsumer
 from app.mqtt.publisher import MQTTPublisher
 from app.repositories.command_repository import CommandRepository
-from app.repositories.telemetry_repository import TelemetryRepository
 from app.services.command_service import CommandService
-from app.services.telemetry_service import TelemetryService
 
 configure_logging()
 logger = logging.getLogger(__name__)
@@ -42,10 +41,9 @@ async def lifespan(_: FastAPI):
     try:
         # Create a shared DB session for the consumer's lifetime
         _consumer_session = SessionLocal()
-        telemetry_service = TelemetryService(TelemetryRepository(_consumer_session))
         command_service = CommandService(CommandRepository(_consumer_session))
         _mqtt_consumer = MQTTConsumer(
-            telemetry_service=telemetry_service,
+            telemetry_session_factory=SessionLocal,
             command_service=command_service,
         )
         _mqtt_consumer.start()
@@ -109,6 +107,7 @@ app.include_router(commands_router)
 app.include_router(images_router)
 app.include_router(alerts_router)
 app.include_router(users_router)
+app.include_router(rearing_router)
 app.include_router(mqtt_router)
 
 

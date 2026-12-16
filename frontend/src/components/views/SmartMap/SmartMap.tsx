@@ -2,15 +2,19 @@
 
 import dynamic from 'next/dynamic';
 import { BinData } from '@/data/mockData';
+import { useLanguage } from '@/components/common/Language';
+
+function MapLoading() {
+  const { t } = useLanguage();
+  return <div className="flex h-full w-full items-center justify-center bg-surface">
+    <span role="status">{t('Đang tải bản đồ…')}</span>
+  </div>;
+}
 
 // Dynamically import the map component with SSR disabled
 const MapComponent = dynamic(() => import('./MapComponent'), {
   ssr: false,
-  loading: () => (
-    <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--surface)' }}>
-      <span>Loading map...</span>
-    </div>
-  )
+  loading: MapLoading,
 });
 
 interface SmartMapProps {

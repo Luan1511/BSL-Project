@@ -16,7 +16,7 @@ from app.models.base import Base
 from app.models import device, device_status, telemetry, command, alert, image, ota_update, user
 
 config = context.config
-config.set_main_option("sqlalchemy.url", settings.database_url)
+config.set_main_option("sqlalchemy.url", settings.resolved_database_url.replace('%', '%%'))
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)

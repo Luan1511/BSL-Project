@@ -18,7 +18,7 @@ export const Product = {
     { label: 'Công suất tiêu thụ', value: '5W – 20W' },
     { label: 'Truyền thông', value: 'Wi-Fi IEEE 802.11 b/g/n, 2.4GHz' },
     { label: 'Khung & vỏ', value: 'Khung thép V lỗ, vỏ hợp kim nhôm Composite nhựa' },
-    { label: 'Kích thước khung ngoài', value: '100 × 55 × 95 cm' },
+    { label: 'Kích thước khung ngoài', value: '100 × 55 × 80 cm' },
     { label: 'Kích thước khoang chứa', value: '70 × 45 × 35 cm' },
     { label: 'Nền tảng hỗ trợ', value: 'Website Dashboard' },
   ],
@@ -42,15 +42,15 @@ export const Product = {
       points: [
         'Một người dùng quản lý được nhiều thiết bị.',
         'Theo dõi khí thải, khối lượng rác theo thời gian thực trên Dashboard.',
-        'Camera trong khoang chứa tự nhận diện độ đầy và giai đoạn phát triển của sâu.',
+        'Camera ghi ảnh khoang chứa để người dùng quan sát; OpenCV hỗ trợ kiểm tra độ đầy.',
       ],
     },
     {
       title: 'Chuyển đổi số quản trị xanh (ESG)',
       points: [
-        'Tự động tính và lưu khối lượng rác đã xử lý.',
-        'Quy đổi lượng giảm phát thải khí nhà kính tương đương (CO₂e).',
-        'Xuất báo cáo minh bạch các chỉ số ESG.',
+        'Lưu lượng rác nạp theo ngày và theo lứa từ dữ liệu cân.',
+        'Minh họa lượng giảm phát thải khí nhà kính tương đương (CO₂e).',
+        'Xuất báo cáo chỉ số ESG từ dữ liệu mô phỏng.',
       ],
     },
   ],
@@ -74,7 +74,7 @@ export const WarrantyPolicy = {
     items: [
       { group: 'Khối mạch điều khiển (vi điều khiển, relay, nguồn)', period: '12 tháng', handling: '1 đổi 1 trong 30 ngày đầu; sửa bo mạch chính, dây dẫn trong 11 tháng tiếp theo.' },
       { group: 'Linh kiện hao mòn (cảm biến MQ-4, cụm than hoạt tính)', period: '06 tháng', handling: 'Đổi mới miễn phí tối đa 2 lần; sau 6 tháng giảm 30% khi mua module thay nhanh.' },
-      { group: 'Phần mềm & nền tảng (Web Dashboard, firmware OTA)', period: 'Trọn đời', handling: 'Nâng cấp thuật toán AI, vá lỗi, duy trì tài khoản giám sát miễn phí.' },
+      { group: 'Phần mềm & nền tảng (Web Dashboard, firmware OTA)', period: 'Trọn đời', handling: 'Nâng cấp phần mềm, vá lỗi và duy trì tài khoản giám sát miễn phí.' },
     ],
   },
   exclusions: [
@@ -84,7 +84,7 @@ export const WarrantyPolicy = {
     'Nạp rác vô cơ, rác cay, rác cứng (xương, hạt óc chó...) lâu ngày gây bít khung nuôi, ứ nước và chết sâu.',
   ],
   process: [
-    { step: 'Gửi yêu cầu', detail: 'Báo cáo sự cố trên Web Dashboard hoặc gọi hotline CSKH của HTX.' },
+    { step: 'Gửi yêu cầu', detail: 'Liên hệ hotline CSKH của HTX để gửi yêu cầu bảo hành.' },
     { step: 'Chẩn đoán từ xa', detail: 'Kỹ thuật HTX kiểm tra dữ liệu thiết bị để xác định sơ bộ nguyên nhân.' },
     { step: 'Xử lý', detail: 'Nội thành Đà Nẵng: kỹ thuật viên đến tận nơi trong 24h. B2C ngoại tỉnh: gửi module mới kèm video hướng dẫn, miễn phí vận chuyển.' },
   ],
@@ -93,6 +93,6 @@ export const WarrantyPolicy = {
 export const UsageNotes = [
   'Đặt thùng trên nền khô ráo, bằng phẳng; không xịt rửa vào mạch điện, quạt thông gió.',
   'HTX ương ấu trùng đến 5 – 7 ngày tuổi (đường kính ~2 mm) trước khi nạp vào máy bàn giao.',
-  'Sau 10 – 14 ngày nạp đúng khối lượng khuyến cáo, ấu trùng chuyển nâu sậm/đen và sẵn sàng thu hoạch.',
-  'Chỉ nạp rác hữu cơ mềm (thức ăn thừa, rau củ quả); không nhồi quá 68 lít để tránh bít luồng khí và che camera AI.',
+  'Xem lịch thu hoạch theo tuổi sau nở và kiểm tra lứa thực tế trước khi thu.',
+  'Chỉ nạp rác hữu cơ mềm (thức ăn thừa, rau củ quả); không nhồi quá 68 lít để tránh bít luồng khí và che camera.',
 ];

@@ -1,7 +1,8 @@
 "use client";
 
+import { useLanguage } from '@/components/common/Language';
 import Link from 'next/link';
-import { LayoutDashboard, Map as MapIcon, List, SlidersHorizontal, Settings, ShieldAlert, Eye, ShieldCheck, Leaf, Info, LogOut } from 'lucide-react';
+import { LayoutDashboard, Map as MapIcon, List, SlidersHorizontal, Settings, ShieldAlert, Eye, ShieldCheck, Leaf, Info, LogOut, History } from 'lucide-react';
 import { logout } from '@/lib/auth';
 
 interface SidebarProps {
@@ -17,9 +18,11 @@ const menuItems = [
   { icon: SlidersHorizontal, label: 'Trạm Điều Khiển' },
   { icon: ShieldCheck, label: 'Bảo Hành & Vật Tư' },
   { icon: Leaf, label: 'Tín Chỉ Carbon' },
+  { icon: History, label: 'Lịch sử nuôi', view: 7 },
 ];
 
 export default function Sidebar({ activeView, setActiveView, isAdmin }: SidebarProps) {
+  const { t } = useLanguage();
   return (
     <div className="w-[260px] h-full bg-surface border-r border-outline flex flex-col">
       {/* Logo */}
@@ -29,7 +32,7 @@ export default function Sidebar({ activeView, setActiveView, isAdmin }: SidebarP
         </div>
         <div className="flex flex-col">
           <span className="font-semibold text-sm text-on-surface">Smart BSFL</span>
-          <span className="text-xs text-on-surface opacity-50">Thành Phố Đà Nẵng</span>
+          <span className="text-xs text-on-surface opacity-50">{t("Thành Phố Đà Nẵng")}</span>
         </div>
       </div>
 
@@ -37,17 +40,18 @@ export default function Sidebar({ activeView, setActiveView, isAdmin }: SidebarP
       <div className="flex-1 p-5 py-5 px-3 flex flex-col gap-1 overflow-y-auto">
         {menuItems.map((item, index) => {
           const Icon = item.icon;
-          const isActive = activeView === index;
+          const view = item.view ?? index;
+          const isActive = activeView === view;
           return (
             <button
               key={index}
-              onClick={() => setActiveView(index)}
+              onClick={() => setActiveView(view)}
               className={`flex items-center gap-3 p-3 px-4 rounded-[10px] w-full text-left transition-all duration-200 
                 ${isActive ? 'bg-surface-highest' : 'hover:bg-black/5 bg-transparent'}`}
             >
               <Icon size={20} className={isActive ? 'text-primary opacity-100' : 'text-on-surface opacity-70'} />
               <span className={`text-sm font-medium ${isActive ? 'text-on-surface opacity-100' : 'text-on-surface opacity-70'}`}>
-                {item.label}
+                {t(item.label)}
               </span>
             </button>
           );
@@ -57,7 +61,7 @@ export default function Sidebar({ activeView, setActiveView, isAdmin }: SidebarP
           className="flex items-center gap-3 p-3 px-4 rounded-[10px] w-full text-left transition-all duration-200 hover:bg-black/5"
         >
           <Info size={20} className="text-on-surface opacity-70" />
-          <span className="text-sm font-medium text-on-surface opacity-70">Giới Thiệu HTX</span>
+          <span className="text-sm font-medium text-on-surface opacity-70">{t("Giới Thiệu HTX")}</span>
         </Link>
       </div>
 
@@ -68,7 +72,7 @@ export default function Sidebar({ activeView, setActiveView, isAdmin }: SidebarP
         >
           {isAdmin ? <ShieldAlert size={16} /> : <Eye size={16} />}
           <div className="flex flex-col text-left">
-            <span className="text-xs font-semibold">{isAdmin ? 'Quản Trị Viên' : 'Người dùng'}</span>
+            <span className="text-xs font-semibold">{isAdmin ? t('Quản Trị Viên') : t('Người dùng')}</span>
           </div>
         </div>
       </div>
@@ -77,14 +81,14 @@ export default function Sidebar({ activeView, setActiveView, isAdmin }: SidebarP
       <div className="p-3 border-t border-outline">
         <button className="flex items-center gap-3 p-3 px-4 bg-transparent hover:bg-black/5 rounded-[10px] w-full text-left transition-all duration-200">
           <Settings size={20} className="text-on-surface opacity-70" />
-          <span className="text-sm font-medium text-on-surface opacity-70">Cấu Hình</span>
+          <span className="text-sm font-medium text-on-surface opacity-70">{t("Cấu Hình")}</span>
         </button>
         <button
           onClick={logout}
           className="flex items-center gap-3 p-3 px-4 bg-transparent hover:bg-red-500/10 rounded-[10px] w-full text-left transition-all duration-200"
         >
           <LogOut size={20} className="text-red-500 opacity-80" />
-          <span className="text-sm font-medium text-red-500 opacity-90">Đăng Xuất</span>
+          <span className="text-sm font-medium text-red-500 opacity-90">{t("Đăng Xuất")}</span>
         </button>
       </div>
     </div>

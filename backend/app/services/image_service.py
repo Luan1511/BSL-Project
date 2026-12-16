@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import logging
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
+from datetime import date, datetime
 
 from fastapi import UploadFile
 
@@ -50,17 +51,22 @@ class ImageService:
         self,
         device_id: UUID,
         upload: UploadFile,
+        captured_at: datetime | None = None,
+        *,
+        camera_day: date | None = None,
+        camera_digest: str | None = None,
+        capture_event_id: str | None = None,
+        received_at: datetime | None = None,
     ) -> Image:
         """Upload file to MinIO and persist metadata to the database.
 
         The object key follows the convention:
-            ``devices/<device_id>/<original_filename>``
+            ``devices/<device_id>/<uuid>``
 
-        If MinIO is unavailable, the metadata is still persisted with a
-        ``storage: "unavailable"`` marker so the record is not lost.
+        Camera uploads reserve a day only after MinIO has stored the image.
         """
         file_name = upload.filename or "upload"
-        object_key = f"devices/{device_id}/{file_name}"
+        object_key = f"devices/{device_id}/{uuid4()}"
         content_type = upload.content_type or "application/octet-stream"
 
         if self.device_repository:
@@ -81,12 +87,21 @@ class ImageService:
         except StorageError as exc:
             logger.error("Storage upload failed for device %s / %s: %s", device_id, file_name, exc)
             storage_backend = "error"
+        if camera_day and storage_backend != 'minio':
+            raise StorageError('Camera image storage is unavailable')
 
         image = Image(
             device_id=device_id,
             file_name=file_name,
             object_key=object_key,
             content_type=content_type,
+            captured_at=captured_at,
+            timestamp_source=('device' if camera_day else 'user') if captured_at else 'received',
+            analysis_requested=False,
+            camera_day=camera_day,
+            camera_digest=camera_digest,
+            capture_event_id=capture_event_id,
+            **({'created_at': received_at} if received_at else {}),
         )
         try:
             saved = await self.repository.create(image)

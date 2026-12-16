@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api';
-import { BinData, MockData } from '@/data/mockData';
+import type { BinData } from '@/data/mockData';
+import type { ImageRecord } from '@/lib/rearing';
 
 export type UserRole = 'admin' | 'viewer';
 
@@ -128,10 +129,6 @@ export const useApi = () => {
       );
 
       return devicesWithTelemetry.map(parseDeviceToBinData);
-    } catch (err: any) {
-      console.warn("API Error (Server offline?), falling back to MockData", err);
-      // Fallback to MockData since server is offline
-      return MockData.bins;
     } finally {
       setLoading(false);
     }
@@ -164,9 +161,9 @@ export const useApi = () => {
     }
   }, []);
 
-  const getDeviceImages = useCallback(async (deviceId: string) => {
+  const getDeviceImages = useCallback(async (deviceId: string, currentOnly = false) => {
     try {
-      const { data } = await api.get(`/devices/${deviceId}/images`);
+      const { data } = await api.get<ImageRecord[]>(`/devices/${deviceId}/images`, { params: { current_only: currentOnly } });
       return data;
     } catch (err: any) {
       console.error(`Error fetching images for device ${deviceId}`, err);
@@ -176,8 +173,8 @@ export const useApi = () => {
 
   const getDeviceImageUrl = useCallback(async (deviceId: string, imageId: string) => {
     try {
-      const { data } = await api.get(`/devices/${deviceId}/images/${imageId}/url`);
-      return data.url;
+      const { data } = await api.get(`/devices/${deviceId}/images/${imageId}/content`, { responseType: 'blob' });
+      return URL.createObjectURL(data);
     } catch (err: any) {
       console.error(`Error fetching image url for ${imageId}`, err);
       return null;

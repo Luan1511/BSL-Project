@@ -41,10 +41,12 @@ class MQTTConsumer:
         client: MQTTClient | None = None,
         telemetry_service: TelemetryService | None = None,
         command_service: CommandService | None = None,
+        telemetry_session_factory=None,
     ) -> None:
         self.client = client or MQTTClient()
         self.telemetry_service = telemetry_service
         self.command_service = command_service
+        self.telemetry_session_factory = telemetry_session_factory
         self._loop: asyncio.AbstractEventLoop | None = None
 
         # Register our dispatcher as the message handler
@@ -132,27 +134,26 @@ class MQTTConsumer:
 
     async def handle_telemetry(self, device_id: str, payload: dict[str, Any]) -> None:
         """Persist a telemetry record from device data."""
-        if self.telemetry_service is None:
-            return
         try:
-            from app.repositories.device_repository import DeviceRepository
-            # device_id here is the string identifier (e.g. "BSFL_BIN_01")
-            # We need the UUID primary key from the devices table
-            session = self.telemetry_service.repository.session
-            device_repo = DeviceRepository(session)
-            device = await device_repo.get_by_device_id(device_id)
-            if device is None:
-                logger.warning("Telemetry received for unknown device_id: %s — ignored", device_id)
-                return
-            telemetry_data = dict(payload)
-            telemetry_data["device_id"] = device.id
-            # Whitelist only valid Telemetry columns — drop unknown fields (e.g. "raw")
-            VALID_FIELDS = {"device_id", "weight", "raw_weight", "nh3", "metrics", "time"}
-            telemetry_data = {k: v for k, v in telemetry_data.items() if k in VALID_FIELDS}
-            await self.telemetry_service.create_telemetry(telemetry_data)
-            logger.info("Telemetry persisted for device %s: %s", device_id, telemetry_data)
+            if self.telemetry_session_factory:
+                from app.repositories.telemetry_repository import TelemetryRepository
+                async with self.telemetry_session_factory() as session:
+                    await self._save_telemetry(device_id, payload, TelemetryService(TelemetryRepository(session)))
+            elif self.telemetry_service:
+                await self._save_telemetry(device_id, payload, self.telemetry_service)
         except Exception as exc:
             logger.error("Error persisting telemetry for device %s: %s", device_id, exc)
+
+    @staticmethod
+    async def _save_telemetry(device_id, payload, service):
+        from app.repositories.device_repository import DeviceRepository
+        device = await DeviceRepository(service.repository.session).get_by_device_id(device_id)
+        if device is None:
+            logger.warning('Telemetry received for unknown device_id: %s', device_id)
+            return
+        fields = {'weight', 'raw_weight', 'nh3', 'metrics', 'time'}
+        values = {key: value for key, value in payload.items() if key in fields}
+        await service.create_telemetry({**values, 'device_id': device.id})
 
     async def handle_command_ack(self, device_id: str, payload: dict[str, Any]) -> None:
         """Mark a command as ACKED based on the ACK message from the device."""

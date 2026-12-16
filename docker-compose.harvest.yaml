@@ -1,0 +1,22 @@
+services:
+  harvest-worker:
+    profiles: [legacy-vision]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.harvest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      MINIO_ENDPOINT: minio:9000
+      HARVEST_MODEL_PATH: /models/best.pt
+      HARVEST_MODEL_SHA256: 1884078fab9dd4ff5f47c6d5ea9fc2d084ed4d70e53851dc5c8ad13724468559
+    volumes:
+      - ${HARVEST_MODEL_DIR:-../BSF_v2_results}:/models:ro
+    networks: [bsl-net]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy

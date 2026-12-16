@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from '@/components/common/Language';
 import { useEffect, useState } from 'react';
 import { BinData } from '@/data/mockData';
 import { WifiOff, AlertTriangle, AlertCircle, AlertOctagon, CheckCircle } from 'lucide-react';
@@ -51,6 +52,7 @@ const getAmmoniaColor = (ammonia: number) => {
 };
 
 export default function FleetList({ bins, onNavigateToControl }: FleetListProps) {
+  const { t } = useLanguage();
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
@@ -64,12 +66,10 @@ export default function FleetList({ bins, onNavigateToControl }: FleetListProps)
     <div className="flex flex-col">
       <div className="flex flex-col md:flex-row justify-between md:items-start gap-3 mb-4">
         <div className="flex flex-col">
-          <h2 className="text-lg font-semibold text-on-surface mb-1">Danh Sách Thùng</h2>
-          <p className="text-[13px] md:text-sm text-on-surface opacity-50">Giám sát thực tế tất cả các thùng</p>
+          <h2 className="text-lg font-semibold text-on-surface mb-1">{t("Danh Sách Thùng")}</h2>
+          <p className="text-[13px] md:text-sm text-on-surface opacity-50">{t("Giám sát thực tế tất cả các thùng")}</p>
         </div>
-        <button className="w-full md:w-auto bg-primary text-on-primary px-5 py-3 rounded-[10px] font-medium text-sm">
-          Xuất Báo Cáo
-        </button>
+        <button className="w-full md:w-auto bg-primary text-on-primary px-5 py-3 rounded-[10px] font-medium text-sm">{t("Xuất Báo Cáo")}</button>
       </div>
 
       {isMobile ? (
@@ -85,14 +85,14 @@ export default function FleetList({ bins, onNavigateToControl }: FleetListProps)
                     <span className="text-sm font-semibold font-mono text-on-surface">{bin.name}</span>
                   </div>
                   <div className="px-2 py-[3px] rounded font-semibold text-[11px]" style={{ color, backgroundColor: `${color}1A` }}>
-                    {getStatusLabel(bin.status)}
+                    {t(getStatusLabel(bin.status))}
                   </div>
                 </div>
 
                 <div className="text-[13px] font-medium text-on-surface mb-2.5">{bin.location || '—'}</div>
 
                 <div className="flex justify-between mb-1.5">
-                  <span className="text-xs text-on-surface opacity-50">Mức đầy</span>
+                  <span className="text-xs text-on-surface opacity-50">{t("Mức đầy")}</span>
                   <span className="text-xs font-semibold text-on-surface">{bin.fill}%</span>
                 </div>
                 
@@ -104,7 +104,7 @@ export default function FleetList({ bins, onNavigateToControl }: FleetListProps)
                   <div className="flex items-center text-xs font-medium">
                     <span style={{ color: getAmmoniaColor(bin.ammonia) }}>{bin.ammonia} ppm</span>
                   </div>
-                  <span className="text-[11px] text-on-surface opacity-50">{bin.lastUpdate}</span>
+                  <span className="text-[11px] text-on-surface opacity-50">{t(bin.lastUpdate)}</span>
                 </div>
               </div>
             );
@@ -113,11 +113,11 @@ export default function FleetList({ bins, onNavigateToControl }: FleetListProps)
       ) : (
         <div className="bg-surface rounded-[10px] border border-outline overflow-hidden">
           <div className="flex p-[12px_20px] bg-surface-highest text-[11px] font-semibold text-on-surface tracking-wide opacity-50">
-            <div className="flex-[2]">TÊN THÙNG</div>
-            <div className="flex-[4]">ĐỊA ĐIỂM</div>
-            <div className="flex-[3]">MỨC ĐẦY</div>
-            <div className="flex-[2]">KHÍ AMONIA</div>
-            <div className="flex-[2]">CẬP NHẬT</div>
+            <div className="flex-[2]">{t("TÊN THÙNG")}</div>
+            <div className="flex-[4]">{t("ĐỊA ĐIỂM")}</div>
+            <div className="flex-[3]">{t("MỨC ĐẦY")}</div>
+            <div className="flex-[2]">{t("KHÍ AMONIA")}</div>
+            <div className="flex-[2]">{t("CẬP NHẬT")}</div>
           </div>
           
           <div className="flex flex-col">
@@ -153,7 +153,7 @@ export default function FleetList({ bins, onNavigateToControl }: FleetListProps)
                     </span>
                   </div>
                   <div className="flex-[2] flex items-center">
-                    <span className="text-xs text-on-surface opacity-50">{bin.lastUpdate}</span>
+                    <span className="text-xs text-on-surface opacity-50">{t(bin.lastUpdate)}</span>
                   </div>
                 </div>
               );

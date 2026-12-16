@@ -1,11 +1,14 @@
 "use client";
 
+import { LanguageSwitch, useLanguage } from '@/components/common/Language';
 import { useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api';
+import { apiErrorMessage } from '@/hooks/useApi';
 import { LogIn } from 'lucide-react';
 
 export default function LoginPage() {
+  const { t } = useLanguage();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -26,11 +29,8 @@ export default function LoginPage() {
         localStorage.setItem('access_token', data.access_token);
         window.location.href = '/'; // Redirect to dashboard
       }
-    } catch (err: any) {
-      console.warn('Login error:', err);
-      // Backend is online now, so we should show real errors instead of mocking
-      const errorMsg = err.response?.data?.detail || 'Đăng nhập thất bại. Vui lòng kiểm tra lại email/password.';
-      setError(errorMsg);
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Đăng nhập thất bại. Vui lòng kiểm tra lại email/password.'));
     } finally {
       setLoading(false);
     }
@@ -38,12 +38,13 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+      <div className="absolute right-4 top-4 sm:right-6"><LanguageSwitch /></div>
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <div className="flex justify-center text-slate-900">
           <LogIn size={48} />
         </div>
         <h2 className="mt-6 text-center text-3xl font-extrabold text-slate-900">
-          Login
+          {t('Đăng nhập')}
         </h2>
       </div>
 
@@ -67,9 +68,7 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700">
-                Mật khẩu
-              </label>
+              <label className="block text-sm font-medium text-slate-700">{t("Mật khẩu")}</label>
               <div className="mt-1">
                 <input
                   type="password"
@@ -83,7 +82,7 @@ export default function LoginPage() {
             </div>
 
             {error && (
-              <div className="text-red-500 text-sm">{error}</div>
+              <div className="text-red-500 text-sm">{t(error)}</div>
             )}
 
             <div>
@@ -92,16 +91,14 @@ export default function LoginPage() {
                 disabled={loading}
                 className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-900 focus:ring-offset-white disabled:opacity-50"
               >
-                {loading ? 'Đang xử lý...' : 'Đăng nhập'}
+                {loading ? t('Đang xử lý...') : t('Đăng nhập')}
               </button>
             </div>
             
           </form>
         </div>
         <p className="mt-4 text-center text-sm text-slate-500">
-          <Link href="/about" className="font-medium text-slate-700 hover:underline">
-            Giới thiệu Hợp tác xã Công nghệ nông nghiệp xanh và Tuần hoàn Đà Nẵng
-          </Link>
+          <Link href="/about" className="font-medium text-slate-700 hover:underline">{t("Giới thiệu Hợp tác xã Công nghệ nông nghiệp xanh và Tuần hoàn Đà Nẵng")}</Link>
         </p>
       </div>
     </div>

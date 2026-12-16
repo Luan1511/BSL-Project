@@ -4,7 +4,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
 
-from app.api.dependencies import get_command_service, get_current_user, get_mqtt_publisher, require_admin
+from app.api.device_access import can_view
+from app.api.dependencies import get_command_service, get_mqtt_publisher, require_admin
 from app.schemas.command import CommandCreate, CommandRead
 from app.mqtt.publisher import MQTTPublisher
 from app.services.command_service import CommandService
@@ -16,7 +17,7 @@ router = APIRouter(prefix="/devices/{device_id}/commands", tags=["commands"])
 async def list_commands(
     device_id: UUID,
     service: CommandService = Depends(get_command_service),
-    user: dict[str, object] = Depends(get_current_user),
+    user: dict[str, object] = Depends(can_view),
 ) -> list[CommandRead]:
     commands = await service.list_commands(device_id)
     return [CommandRead.model_validate(item) for item in commands]

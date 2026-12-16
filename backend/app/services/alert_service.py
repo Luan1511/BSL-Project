@@ -12,8 +12,9 @@ class AlertService:
     def __init__(self, repository: AlertRepository) -> None:
         self.repository = repository
 
-    async def list_alerts(self, device_id: UUID | None = None, severity: str | None = None) -> list[Alert]:
-        return await self.repository.list(device_id=device_id, severity=severity)
+    async def list_alerts(self, device_id: UUID | None = None, severity: str | None = None,
+                          visible_to: UUID | None = None) -> list[Alert]:
+        return await self.repository.list(device_id=device_id, severity=severity, visible_to=visible_to)
 
     async def create_alert(self, alert_data: dict[str, object]) -> Alert:
         alert = Alert(**alert_data)

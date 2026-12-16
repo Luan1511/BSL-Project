@@ -1,5 +1,8 @@
 Cách khởi chạy toàn bộ hệ thống BlackSoldierFarm:
 
+Tích hợp lứa nuôi và dự báo thu hoạch: xem [hướng dẫn vận hành, migration và kiểm thử](docs/harvest-integration.md).
+Local hiện dùng http://127.0.0.1:3001 để tránh ứng dụng khác chiếm cổng 3000 (cổng cấu hình qua `.env`).
+
 1. Mở terminal tại thư mục gốc dự án.
 
 2. Chạy lệnh dựng toàn bộ hạ tầng:

@@ -51,3 +51,4 @@ node_modules/
 .next/
 .nuxt/
 .cache/
+.local-backups/

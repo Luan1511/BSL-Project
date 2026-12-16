@@ -1,5 +1,6 @@
 "use client";
 
+import { LanguageSwitch, useLanguage } from '@/components/common/Language';
 import { useState, useEffect, useRef } from 'react';
 import { Search, Bell, Settings, Menu, AlertTriangle, AlertCircle } from 'lucide-react';
 import { useApi } from '@/hooks/useApi';
@@ -12,6 +13,7 @@ interface HeaderProps {
 }
 
 export default function Header({ toggleSidebar, isAdmin, onOpenAccount }: HeaderProps) {
+  const { t, locale } = useLanguage();
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [isLoadingNotif, setIsLoadingNotif] = useState(false);
@@ -49,6 +51,7 @@ export default function Header({ toggleSidebar, isAdmin, onOpenAccount }: Header
       <button 
         className="md:hidden bg-transparent border-none p-2 rounded-[10px] text-on-surface flex items-center justify-center"
         onClick={toggleSidebar}
+        aria-label={t('Mở menu')}
       >
         <Menu size={22} />
       </button>
@@ -59,24 +62,28 @@ export default function Header({ toggleSidebar, isAdmin, onOpenAccount }: Header
       </div>
 
       {/* Search Bar */}
-      <div className="flex-1 max-w-none md:max-w-[360px]">
+      <div className="min-w-0 flex-1 max-w-none md:max-w-[360px]">
         <div className="flex items-center bg-surface-highest rounded-[10px] p-[8px_12px] md:p-[10px_16px] gap-2.5">
           <Search size={18} className="text-on-surface opacity-50" />
           <input 
             type="text" 
-            placeholder="Tìm kiếm thùng, địa điểm..." 
-            className="flex-1 bg-transparent border-none outline-none text-sm text-on-surface placeholder:text-on-surface placeholder:opacity-50"
+            placeholder={t("Tìm kiếm thùng, địa điểm...")}
+            aria-label={t('Tìm kiếm thùng, địa điểm...')}
+            className="w-full min-w-0 flex-1 bg-transparent border-none outline-none text-sm text-on-surface placeholder:text-on-surface placeholder:opacity-50"
           />
         </div>
       </div>
 
-      <div className="flex-1" />
+      <div className="hidden flex-1 md:block" />
+
+      <LanguageSwitch />
 
       {/* Action Buttons */}
       <div className="relative" ref={notifRef}>
         <button 
           className="bg-transparent border-none p-2 rounded-[10px] text-on-surface flex items-center justify-center hover:bg-black/5 transition-colors"
           onClick={() => setIsNotifOpen(!isNotifOpen)}
+          aria-label={t('Thông báo')}
         >
           <Bell size={22} />
         </button>
@@ -84,13 +91,13 @@ export default function Header({ toggleSidebar, isAdmin, onOpenAccount }: Header
         {isNotifOpen && (
           <div className="absolute right-0 top-full mt-2 w-80 max-h-[400px] bg-surface rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-outline flex flex-col z-[1000] overflow-hidden">
             <div className="p-4 border-b border-outline bg-surface-highest">
-              <h3 className="font-semibold text-on-surface">Thông báo hệ thống</h3>
+              <h3 className="font-semibold text-on-surface">{t("Thông báo hệ thống")}</h3>
             </div>
             <div className="flex-1 overflow-y-auto">
               {isLoadingNotif ? (
-                <div className="p-6 text-center text-sm text-on-surface opacity-50">Đang tải...</div>
+                <div className="p-6 text-center text-sm text-on-surface opacity-50">{t("Đang tải...")}</div>
               ) : notifications.length === 0 ? (
-                <div className="p-6 text-center text-sm text-on-surface opacity-50">Không có thông báo nào.</div>
+                <div className="p-6 text-center text-sm text-on-surface opacity-50">{t("Không có thông báo nào.")}</div>
               ) : (
                 <div className="flex flex-col">
                   {notifications.map(notif => (
@@ -99,9 +106,17 @@ export default function Header({ toggleSidebar, isAdmin, onOpenAccount }: Header
                         {notif.severity === 'critical' ? <AlertCircle size={18} /> : notif.severity === 'warning' ? <AlertTriangle size={18} /> : <Bell size={18} />}
                       </div>
                       <div className="flex flex-col gap-1">
-                        <span className="text-[13px] text-on-surface font-medium leading-snug">{notif.message}</span>
+                        <span className="text-[13px] text-on-surface font-medium leading-snug">{
+                          notif.device_id && typeof notif.metadata_payload?.is_full === 'boolean'
+                            ? notif.metadata_payload.is_full
+                              ? t('Cảnh báo: Thùng nuôi {device} đã đạt ngưỡng rác đầy!', { device: notif.device_id })
+                              : t('Kiểm tra mức rác {device}: Chưa đầy (Tỉ lệ băng keo: {visibility})', {
+                                  device: notif.device_id, visibility: notif.metadata_payload.visibility_percent ?? '—',
+                                })
+                            : t(notif.message)
+                        }</span>
                         <span className="text-[11px] text-on-surface opacity-50">
-                          {new Date(notif.created_at).toLocaleString('vi-VN', {
+                          {new Date(notif.created_at).toLocaleString(locale, {
                             day: '2-digit', month: '2-digit', year: 'numeric',
                             hour: '2-digit', minute: '2-digit'
                           })}
@@ -115,7 +130,7 @@ export default function Header({ toggleSidebar, isAdmin, onOpenAccount }: Header
           </div>
         )}
       </div>
-      <button className="hidden md:flex bg-transparent border-none p-2 rounded-[10px] text-on-surface items-center justify-center hover:bg-black/5 transition-colors">
+      <button aria-label={t('Cấu Hình')} className="hidden md:flex bg-transparent border-none p-2 rounded-[10px] text-on-surface items-center justify-center hover:bg-black/5 transition-colors">
         <Settings size={22} />
       </button>
 

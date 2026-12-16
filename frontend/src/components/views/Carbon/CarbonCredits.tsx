@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from '@/components/common/Language';
 import { useMemo, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { BadgeCheck, Coins, FileDown, Leaf, Recycle, Table2, type LucideIcon } from 'lucide-react';
@@ -17,9 +18,10 @@ const CREDIT_PRICE_VND = 200000; // per credit (1 credit = 1 t CO2e)
 const SERIES_COLOR = '#2a78d6'; // categorical slot 1, validated against the light surface
 
 const seed = (s: string) => Array.from(s).reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-const fmt = (n: number, digits = 0) => n.toLocaleString('vi-VN', { maximumFractionDigits: digits, minimumFractionDigits: digits });
-
 export default function CarbonCredits({ bins }: CarbonCreditsProps) {
+  const { t, locale, language } = useLanguage();
+  const fmt = (n: number, digits = 0) => n.toLocaleString(locale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
+  const vnd = (value: number) => value.toLocaleString(locale, { style: 'currency', currency: 'VND', maximumFractionDigits: 0 });
   const [showTable, setShowTable] = useState(false);
 
   const { months, devices, totals } = useMemo(() => {
@@ -64,14 +66,15 @@ export default function CarbonCredits({ bins }: CarbonCreditsProps) {
 
   const exportCsv = () => {
     const rows = [
-      ['Thiết bị', 'Công suất TB (kg/ngày)', 'Rác đã xử lý (kg)', 'Giảm phát thải (kg CO2e)', 'Tín chỉ ước tính (tCO2e)', 'Trạng thái'],
-      ...devices.map((d) => [d.bin.name, d.dailyKg.toFixed(2), d.wasteKg.toFixed(1), d.co2eKg.toFixed(1), (d.co2eKg / 1000).toFixed(3), d.verified ? 'Đã thẩm định' : 'Chờ thẩm định']),
+      ['Thiết bị', 'Công suất TB (kg/ngày)', 'Rác đã xử lý (kg)', 'Giảm phát thải (kg CO2e)', 'Tín chỉ ước tính (tCO2e)', 'Trạng thái'].map(label => t(label)),
+      ...devices.map((d) => [d.bin.name, d.dailyKg.toFixed(2), d.wasteKg.toFixed(1), d.co2eKg.toFixed(1), (d.co2eKg / 1000).toFixed(3), t(d.verified ? 'Đã thẩm định' : 'Chờ thẩm định')]),
       [],
-      [`Giả định: ${EMISSION_FACTOR} kg CO2e/kg rác hữu cơ; 1 tín chỉ = 1 tCO2e; dữ liệu mô phỏng`],
+      [t('Giả định dùng cho dữ liệu mô phỏng. {factor} kg CO2e/kg rác hữu cơ, 1 tín chỉ = 1 tCO2e.', { factor: fmt(EMISSION_FACTOR, 1) })],
     ];
     const csv = '﻿' + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    const a = Object.assign(document.createElement('a'), { href: url, download: `bao-cao-esg-carbon-${new Date().toISOString().slice(0, 10)}.csv` });
+    const filename = language === 'vi' ? 'bao-cao-esg-carbon' : 'carbon-esg-report';
+    const a = Object.assign(document.createElement('a'), { href: url, download: `${filename}-${new Date().toISOString().slice(0, 10)}.csv` });
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -80,29 +83,28 @@ export default function CarbonCredits({ bins }: CarbonCreditsProps) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-lg font-semibold text-on-surface mb-1">Tín Chỉ Carbon</h2>
-          <p className="text-sm text-on-surface opacity-50">Quy đổi lượng rác hữu cơ đã xử lý thành giảm phát thải CO₂e và tín chỉ carbon</p>
+          <h2 className="text-lg font-semibold text-on-surface mb-1">{t("Tín Chỉ Carbon")}</h2>
+          <p className="text-sm text-on-surface opacity-50">{t("Quy đổi lượng rác hữu cơ đã xử lý thành giảm phát thải CO₂e và tín chỉ carbon")}</p>
         </div>
         <div className="flex items-center gap-2">
           <MockBadge />
           <button onClick={exportCsv} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-on-primary text-xs font-semibold hover:opacity-90">
-            <FileDown size={14} /> Xuất báo cáo ESG (CSV)
-          </button>
+            <FileDown size={14} /> {t("Xuất báo cáo ESG (CSV)")}</button>
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <Stat icon={Recycle} label="Rác hữu cơ đã xử lý (12 tháng)" value={`${fmt(totals.wasteKg)} kg`} />
-        <Stat icon={Leaf} label="Giảm phát thải tương đương" value={`${fmt(totals.co2eT, 2)} tCO₂e`} />
-        <Stat icon={BadgeCheck} label="Tín chỉ đã thẩm định" value={`${fmt(totals.verifiedT, 2)} tín chỉ`} />
-        <Stat icon={Coins} label="Giá trị ước tính" value={`${fmt(totals.verifiedT * CREDIT_PRICE_VND)}đ`} />
+        <Stat icon={Recycle} label={t("Rác hữu cơ đã xử lý (12 tháng)")} value={`${fmt(totals.wasteKg)} kg`} />
+        <Stat icon={Leaf} label={t("Giảm phát thải tương đương")} value={`${fmt(totals.co2eT, 2)} tCO₂e`} />
+        <Stat icon={BadgeCheck} label={t("Tín chỉ đã thẩm định")} value={t('{count} tín chỉ', { count: fmt(totals.verifiedT, 2) })} />
+        <Stat icon={Coins} label={t("Giá trị ước tính")} value={vnd(totals.verifiedT * CREDIT_PRICE_VND)} />
       </div>
 
       <div className="card flex flex-col gap-3">
         <div className="flex justify-between items-center gap-2">
-          <h3 className="text-base font-semibold text-on-surface">Giảm phát thải theo tháng (kg CO₂e)</h3>
+          <h3 className="text-base font-semibold text-on-surface">{t("Giảm phát thải theo tháng (kg CO₂e)")}</h3>
           <button onClick={() => setShowTable((v) => !v)} className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-outline text-xs text-on-surface hover:bg-black/5">
-            <Table2 size={13} /> {showTable ? 'Xem biểu đồ' : 'Xem bảng'}
+            <Table2 size={13} /> {showTable ? t('Xem biểu đồ') : t('Xem bảng')}
           </button>
         </div>
         {showTable ? (
@@ -110,7 +112,7 @@ export default function CarbonCredits({ bins }: CarbonCreditsProps) {
             <tbody>
               {months.map((m) => (
                 <tr key={m.label} className="border-t border-outline first:border-t-0">
-                  <td className="py-1.5 text-on-surface opacity-70">Tháng {m.label}</td>
+                  <td className="py-1.5 text-on-surface opacity-70">{t("Tháng")} {m.label}</td>
                   <td className="py-1.5 text-right font-medium text-on-surface">{fmt(m.co2eKg)} kg CO₂e</td>
                 </tr>
               ))}
@@ -127,7 +129,7 @@ export default function CarbonCredits({ bins }: CarbonCreditsProps) {
                 content={({ active, payload, label }) =>
                   active && payload?.length ? (
                     <div className="bg-surface border border-outline rounded-lg shadow-md px-3 py-2 text-xs">
-                      <div className="text-on-surface opacity-60 mb-0.5">Tháng {label}</div>
+                      <div className="text-on-surface opacity-60 mb-0.5">{t("Tháng")} {label}</div>
                       <div className="flex items-center gap-1.5 font-semibold text-on-surface">
                         <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: SERIES_COLOR }} />
                         {fmt(Number(payload[0].value))} kg CO₂e
@@ -141,18 +143,20 @@ export default function CarbonCredits({ bins }: CarbonCreditsProps) {
           </ResponsiveContainer>
         )}
         <p className="text-[11px] text-on-surface opacity-50">
-          Giả định mô phỏng: công suất {Product.dailyKgMin} – {Product.dailyKgMax} kg/ngày/thiết bị (theo catalog), hệ số {EMISSION_FACTOR} kg CO₂e tránh phát thải cho mỗi kg rác hữu cơ không chôn lấp, 1 tín chỉ = 1 tCO₂e, giá {fmt(CREDIT_PRICE_VND)}đ/tín chỉ.
+          {t('Giả định mô phỏng: công suất {min}–{max} kg/ngày/thiết bị (theo catalog), hệ số {factor} kg CO₂e tránh phát thải cho mỗi kg rác hữu cơ không chôn lấp, 1 tín chỉ = 1 tCO₂e, giá {price}/tín chỉ.', {
+            min: fmt(Product.dailyKgMin), max: fmt(Product.dailyKgMax, 1), factor: fmt(EMISSION_FACTOR, 1), price: vnd(CREDIT_PRICE_VND),
+          })}
         </p>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
         <div className="card !p-0 overflow-x-auto">
-          <div className="px-5 py-3 border-b border-outline text-sm font-semibold text-on-surface">Theo thiết bị</div>
+          <div className="px-5 py-3 border-b border-outline text-sm font-semibold text-on-surface">{t("Theo thiết bị")}</div>
           <table className="w-full min-w-[520px] text-sm">
             <thead>
               <tr className="text-left text-[11px] font-semibold tracking-wide text-on-surface opacity-50 uppercase">
-                <th className="px-5 py-2.5">Thiết bị</th><th className="px-5 py-2.5 text-right">Rác (kg)</th>
-                <th className="px-5 py-2.5 text-right">CO₂e (kg)</th><th className="px-5 py-2.5">Trạng thái</th>
+                <th className="px-5 py-2.5">{t("Thiết bị")}</th><th className="px-5 py-2.5 text-right">{t("Rác (kg)")}</th>
+                <th className="px-5 py-2.5 text-right">CO₂e (kg)</th><th className="px-5 py-2.5">{t("Trạng thái")}</th>
               </tr>
             </thead>
             <tbody>
@@ -163,34 +167,34 @@ export default function CarbonCredits({ bins }: CarbonCreditsProps) {
                   <td className="px-5 py-3 text-right text-on-surface">{fmt(d.co2eKg)}</td>
                   <td className="px-5 py-3">
                     <span className={`px-2 py-0.5 rounded text-[11px] font-semibold ${d.verified ? 'bg-emerald-500/10 text-emerald-600' : 'bg-amber-500/10 text-amber-600'}`}>
-                      {d.verified ? 'Đã thẩm định' : 'Chờ thẩm định'}
+                      {d.verified ? t('Đã thẩm định') : t('Chờ thẩm định')}
                     </span>
                   </td>
                 </tr>
               ))}
-              {devices.length === 0 && <tr><td colSpan={4} className="px-5 py-8 text-center text-on-surface opacity-50">Chưa có thiết bị nào.</td></tr>}
+              {devices.length === 0 && <tr><td colSpan={4} className="px-5 py-8 text-center text-on-surface opacity-50">{t("Chưa có thiết bị nào.")}</td></tr>}
             </tbody>
           </table>
         </div>
 
         <div className="card !p-0 overflow-x-auto">
-          <div className="px-5 py-3 border-b border-outline text-sm font-semibold text-on-surface">Sổ tín chỉ carbon</div>
+          <div className="px-5 py-3 border-b border-outline text-sm font-semibold text-on-surface">{t("Sổ tín chỉ carbon")}</div>
           <table className="w-full min-w-[520px] text-sm">
             <thead>
               <tr className="text-left text-[11px] font-semibold tracking-wide text-on-surface opacity-50 uppercase">
-                <th className="px-5 py-2.5">Đợt</th><th className="px-5 py-2.5 text-right">Tín chỉ</th>
-                <th className="px-5 py-2.5">Trạng thái</th><th className="px-5 py-2.5">Ghi chú</th>
+                <th className="px-5 py-2.5">{t("Đợt")}</th><th className="px-5 py-2.5 text-right">{t("Tín chỉ")}</th>
+                <th className="px-5 py-2.5">{t("Trạng thái")}</th><th className="px-5 py-2.5">{t("Ghi chú")}</th>
               </tr>
             </thead>
             <tbody>
               {ledger.map((l) => (
                 <tr key={l.batch} className="border-t border-outline">
-                  <td className="px-5 py-3 font-medium text-on-surface">{l.batch}</td>
+                  <td className="px-5 py-3 font-medium text-on-surface">{t(l.batch)}</td>
                   <td className="px-5 py-3 text-right text-on-surface">{fmt(l.amount, 2)}</td>
                   <td className="px-5 py-3">
-                    <span className={`px-2 py-0.5 rounded text-[11px] font-semibold ${l.status === 'Đã cấp' ? 'bg-emerald-500/10 text-emerald-600' : 'bg-amber-500/10 text-amber-600'}`}>{l.status}</span>
+                    <span className={`px-2 py-0.5 rounded text-[11px] font-semibold ${l.status === 'Đã cấp' ? 'bg-emerald-500/10 text-emerald-600' : 'bg-amber-500/10 text-amber-600'}`}>{t(l.status)}</span>
                   </td>
-                  <td className="px-5 py-3 text-on-surface opacity-70">{l.buyer}</td>
+                  <td className="px-5 py-3 text-on-surface opacity-70">{t(l.buyer)}</td>
                 </tr>
               ))}
             </tbody>

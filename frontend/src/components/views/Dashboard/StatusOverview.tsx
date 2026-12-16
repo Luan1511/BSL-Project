@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from '@/components/common/Language';
 import { AlertTriangle, CheckCircle, AlertCircle, AlertOctagon, Calendar, BellRing, ChevronRight } from 'lucide-react';
 import { BinData } from '@/data/mockData';
 
@@ -42,6 +43,7 @@ const getStatusIcon = (status: string) => {
 };
 
 export default function Dashboard({ bins, onNavigateToControl }: DashboardProps) {
+  const { t } = useLanguage();
   const normalCount = bins.filter(b => b.status === 'normal').length;
   const nearFullCount = bins.filter(b => b.status === 'warning' || b.status === 'near_full').length;
   const fullCount = bins.filter(b => b.status === 'critical' || b.status === 'full').length;
@@ -70,7 +72,7 @@ export default function Dashboard({ bins, onNavigateToControl }: DashboardProps)
               <div className="flex justify-between items-start mb-1.5">
                 <div className="flex flex-col">
                   <span className="text-[11px] font-semibold text-on-surface opacity-50 tracking-wide mb-1.5">
-                    {stat.label}
+                    {t(stat.label)}
                   </span>
                   <span className="text-[26px] font-semibold text-on-surface">
                     {stat.value}
@@ -79,7 +81,7 @@ export default function Dashboard({ bins, onNavigateToControl }: DashboardProps)
                 <Icon size={24} color={iconColor} />
               </div>
               <span className="text-xs text-on-surface opacity-50 block whitespace-nowrap overflow-hidden text-ellipsis">
-                {stat.subtext}
+                {t(stat.subtext)}
               </span>
             </div>
           );
@@ -88,8 +90,8 @@ export default function Dashboard({ bins, onNavigateToControl }: DashboardProps)
 
       <div className="h-6" />
 
-      <h2 className="text-lg font-semibold text-on-surface mb-1">Tổng Quan Hệ Thống</h2>
-      <p className="text-sm text-on-surface opacity-50">Trạng thái hoạt động và cảnh báo mới nhất</p>
+      <h2 className="text-lg font-semibold text-on-surface mb-1">{t("Tổng Quan Hệ Thống")}</h2>
+      <p className="text-sm text-on-surface opacity-50">{t("Trạng thái hoạt động và cảnh báo mới nhất")}</p>
       
       <div className="h-4" />
 
@@ -98,19 +100,19 @@ export default function Dashboard({ bins, onNavigateToControl }: DashboardProps)
         <div className="flex items-center justify-between p-4 border-b border-outline">
           <div className="flex items-center gap-2">
             <BellRing size={18} className="text-amber-500" />
-            <h3 className="text-sm font-semibold text-on-surface">Thùng Cần Chú Ý</h3>
+            <h3 className="text-sm font-semibold text-on-surface">{t("Thùng Cần Chú Ý")}</h3>
           </div>
           <div className="px-2 py-0.5 rounded text-[11px] font-semibold text-amber-500 bg-amber-500/15">
-            {recentAlerts.length} thùng
+            {t('{count} thùng', { count: recentAlerts.length })}
           </div>
         </div>
 
         <div className="flex flex-col p-2 gap-1.5">
           {recentAlerts.length === 0 ? (
-            <p className="text-xs text-on-surface opacity-50 p-2">Không có thùng cảnh báo</p>
+            <p className="text-xs text-on-surface opacity-50 p-2">{t("Không có thùng cảnh báo")}</p>
           ) : (
             recentAlerts.map(bin => {
-              const statusLabel = bin.status === 'critical' ? 'Đã đầy rác' : (bin.status === 'warning' ? 'Gần đầy' : 'Bình thường');
+              const statusLabel = bin.status === 'critical' ? t('Đã đầy rác') : (bin.status === 'warning' ? t('Gần đầy') : t('Bình thường'));
               const bgClass = bin.status === 'critical' ? 'bg-red-500' : 'bg-amber-500';
               const textClass = bin.status === 'critical' ? 'text-red-500 bg-red-500/10' : 'text-amber-500 bg-amber-500/10';
               
@@ -130,11 +132,11 @@ export default function Dashboard({ bins, onNavigateToControl }: DashboardProps)
                     </div>
                     <span className="text-[13px] font-medium text-on-surface mb-1">{bin.location || '—'}</span>
                     <div className="flex flex-wrap gap-2 text-[11px] text-on-surface opacity-60">
-                      <span>Mức đầy {bin.fill}%</span>
+                      <span>{t("Mức đầy")} {bin.fill}%</span>
                       <span className="opacity-60">·</span>
-                      <span>Khối lượng {bin.weight?.toFixed(1) || 0}kg</span>
+                      <span>{t("Khối lượng")} {bin.weight?.toFixed(1) || 0}kg</span>
                       <span className="opacity-60">·</span>
-                      <span>Amonia {bin.ammonia} ppm</span>
+                      <span>{t("Amonia")} {bin.ammonia} ppm</span>
                     </div>
                   </div>
                   <ChevronRight size={18} className="text-on-surface opacity-30 ml-2 mt-2" />
@@ -152,13 +154,13 @@ export default function Dashboard({ bins, onNavigateToControl }: DashboardProps)
         <div className="flex items-center justify-between p-4 border-b border-outline">
           <div className="flex items-center gap-2">
             <Calendar size={18} className="text-primary" />
-            <h3 className="text-sm font-semibold text-on-surface">Lịch Thu Gom Sắp Tới</h3>
+            <h3 className="text-sm font-semibold text-on-surface">{t("Lịch Thu Gom Sắp Tới")}</h3>
           </div>
         </div>
         
         <div className="flex flex-col p-2">
           {scheduleBins.length === 0 ? (
-            <p className="text-xs text-on-surface opacity-50 p-2">Chưa có dữ liệu lịch thu gom</p>
+            <p className="text-xs text-on-surface opacity-50 p-2">{t("Chưa có dữ liệu lịch thu gom")}</p>
           ) : (
             scheduleBins.map((bin, index) => {
               const iconColor = getStatusIconColor(bin.status);
@@ -177,7 +179,7 @@ export default function Dashboard({ bins, onNavigateToControl }: DashboardProps)
                     <div className="flex-1 flex flex-col">
                       <span className="text-[13px] font-medium text-on-surface mb-0.5">{bin.name} — {bin.location || '—'}</span>
                       <span className="text-xs text-on-surface opacity-50">
-                        {index === 0 ? 'Ưu tiên 1 - Hôm nay' : index === 1 ? 'Ưu tiên 2 - Hôm nay' : 'Ưu tiên tiếp theo'}
+                        {index === 0 ? t('Ưu tiên 1 - Hôm nay') : index === 1 ? t('Ưu tiên 2 - Hôm nay') : t('Ưu tiên tiếp theo')}
                       </span>
                     </div>
                     <ChevronRight size={18} className="text-on-surface opacity-30 ml-2" />

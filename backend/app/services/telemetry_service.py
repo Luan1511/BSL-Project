@@ -2,10 +2,12 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi.encoders import jsonable_encoder
+from pydantic import AwareDatetime, TypeAdapter
 
 from app.models.telemetry import Telemetry
 from app.repositories.telemetry_repository import TelemetryRepository
+
+telemetry_time = TypeAdapter(AwareDatetime)
 
 
 class TelemetryService:
@@ -18,5 +20,8 @@ class TelemetryService:
         return await self.repository.list_by_device(device_id)
 
     async def create_telemetry(self, telemetry_data: dict[str, object]) -> Telemetry:
-        telemetry = Telemetry(**jsonable_encoder(telemetry_data))
+        values = dict(telemetry_data)
+        if values.get('time') is not None:
+            values['time'] = telemetry_time.validate_python(values['time'])
+        telemetry = Telemetry(**values)
         return await self.repository.create(telemetry)
