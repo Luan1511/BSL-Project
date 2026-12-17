@@ -65,7 +65,6 @@ export const useApi = () => {
 
     const fmtPpm = (v: number) => v.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
     const gasParts: string[] = [];
-    if (rawNh3 !== null) gasParts.push(`${fmtPpm(rawNh3)} ppm NH₃`);
     if (ch4 !== null) gasParts.push(`${fmtPpm(ch4)} ppm CH₄`);
     const gasText = gasParts.length > 0 ? gasParts.join(' · ') : '—';
 
@@ -84,8 +83,6 @@ export const useApi = () => {
        if (!device.is_active) status = 'inactive';
        else if (fill >= 95) status = 'full';
        else if (fill >= 80) status = 'near_full';
-       else if (nh3 >= 1.0) status = 'critical';
-       else if (nh3 >= 0.5) status = 'warning';
     }
 
     // Ưu tiên thời điểm có số đo thật; không có thì mới dùng lần kiểm tra rác

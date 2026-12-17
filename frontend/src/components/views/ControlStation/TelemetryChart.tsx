@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLanguage } from '@/components/common/Language';
 import { useApi, type TelemetryRow } from '@/hooks/useApi';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceArea } from 'recharts';
 
 const RANGES = [
   { id: 'today', label: 'Hôm nay' },
@@ -62,7 +62,8 @@ export default function TelemetryChart({ deviceId, onLatest }: Props) {
 
   const points = useMemo(() => (rows ?? [])
     .filter(r => r.timestamp)
-    .map(r => ({ ts: new Date(r.timestamp as string).getTime(), nh3: r.nh3, ch4: ch4Of(r), weight: r.weight }))
+    .map(r => ({ ts: new Date(r.timestamp as string).getTime(), ch4: ch4Of(r), weight: r.weight,
+      fan: typeof r.metrics?.relay_1 === 'boolean' ? (r.metrics.relay_1 as boolean) : null }))
     .sort((a, b) => a.ts - b.ts), [rows]);
 
   // Mặc định "Hôm nay"; nếu hôm nay chưa có số đo (dữ liệu cũ) thì hiện toàn bộ.
@@ -74,8 +75,19 @@ export default function TelemetryChart({ deviceId, onLatest }: Props) {
     return points.filter(p => p.ts >= from);
   }, [points, range]);
 
-  const has = (key: 'nh3' | 'ch4' | 'weight') => visible.some(p => p[key] !== null && p[key] !== undefined);
-  const showNh3 = has('nh3');
+  // Khoảng thời gian quạt chạy (từ trạng thái relay ghi kèm số đo), tô nền trên biểu đồ.
+  const fanSpans = useMemo(() => {
+    const spans: { from: number; to: number }[] = [];
+    let start: number | null = null;
+    for (const p of visible) {
+      if (p.fan === true && start === null) start = p.ts;
+      if (p.fan === false && start !== null) { spans.push({ from: start, to: p.ts }); start = null; }
+    }
+    if (start !== null && visible.length) spans.push({ from: start, to: visible[visible.length - 1].ts });
+    return spans;
+  }, [visible]);
+
+  const has = (key: 'ch4' | 'weight') => visible.some(p => p[key] !== null && p[key] !== undefined);
   const showCh4 = has('ch4');
   const showWeight = has('weight');
   const wide = range === '30d' || range === 'all' || range === '7d';
@@ -121,7 +133,7 @@ export default function TelemetryChart({ deviceId, onLatest }: Props) {
                   stroke="var(--color-outline-strong)" tick={{ fill: 'var(--color-subtle)' }} tickLine={false} fontSize={12}
                 />
                 <YAxis yAxisId="left" stroke="var(--color-outline-strong)" tick={{ fill: 'var(--color-subtle)' }} tickLine={false} axisLine={false} fontSize={12} width={48} />
-                {showCh4 && showNh3 && (
+                {showCh4 && showWeight && (
                   <YAxis yAxisId="right" orientation="right" stroke="var(--color-outline-strong)" tick={{ fill: 'var(--color-subtle)' }} tickLine={false} axisLine={false} fontSize={12} width={48} />
                 )}
                 <Tooltip
@@ -129,12 +141,12 @@ export default function TelemetryChart({ deviceId, onLatest }: Props) {
                   contentStyle={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-outline)', borderRadius: 10, boxShadow: '0 12px 32px rgba(16,24,20,0.12)', fontSize: 12 }}
                 />
                 <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
-                {showNh3 && (
-                  <Line yAxisId="left" type="monotone" dataKey="nh3" name="NH₃ (ppm)" stroke="var(--color-chart-nh3)"
-                    strokeWidth={2} dot={visible.length < 60} connectNulls isAnimationActive={false} />
-                )}
+                {fanSpans.map(s => (
+                  <ReferenceArea key={s.from} yAxisId="left" x1={s.from} x2={s.to} fill="var(--color-primary)" fillOpacity={0.08}
+                    label={{ value: t('Quạt chạy'), position: 'insideTopLeft', fontSize: 11, fill: 'var(--color-primary)' }} />
+                ))}
                 {showCh4 && (
-                  <Line yAxisId={showNh3 ? 'right' : 'left'} type="monotone" dataKey="ch4" name="CH₄ (ppm)" stroke="var(--color-chart-ch4)"
+                  <Line yAxisId={showWeight ? 'right' : 'left'} type="monotone" dataKey="ch4" name="CH₄ (ppm)" stroke="var(--color-chart-ch4)"
                     strokeWidth={2} dot={visible.length < 60} connectNulls isAnimationActive={false} />
                 )}
                 {showWeight && (
@@ -155,7 +167,7 @@ const TABLE_PAGE = 12;
 const cell = (v: number | null | undefined, digits: number) => (v === null || v === undefined ? '—' : v.toFixed(digits));
 
 /** Bảng số đo chi tiết (mới nhất trước) của khoảng thời gian đang chọn. */
-function ReadingsTable({ points }: { points: { ts: number; nh3: number | null; ch4: number | null; weight: number | null }[] }) {
+function ReadingsTable({ points }: { points: { ts: number; ch4: number | null; weight: number | null }[] }) {
   const { t } = useLanguage();
   const [shown, setShown] = useState(TABLE_PAGE);
   const rows = useMemo(() => [...points].reverse(), [points]);
@@ -167,7 +179,6 @@ function ReadingsTable({ points }: { points: { ts: number; nh3: number | null; c
           <thead>
             <tr className="table-head text-left">
               <th className="px-3 py-2 font-semibold">{t("Thời điểm")}</th>
-              <th className="px-3 py-2 font-semibold">NH₃ (ppm)</th>
               <th className="px-3 py-2 font-semibold">CH₄ (ppm)</th>
               <th className="px-3 py-2 font-semibold">{t("Khối lượng")} (kg)</th>
             </tr>
@@ -176,7 +187,6 @@ function ReadingsTable({ points }: { points: { ts: number; nh3: number | null; c
             {rows.slice(0, shown).map(p => (
               <tr key={p.ts} className="border-t border-outline">
                 <td className="px-3 py-2 whitespace-nowrap text-muted">{fmtDate(p.ts, true)}</td>
-                <td className="px-3 py-2">{cell(p.nh3, 4)}</td>
                 <td className="px-3 py-2">{cell(p.ch4, 2)}</td>
                 <td className="px-3 py-2">{cell(p.weight, 2)}</td>
               </tr>

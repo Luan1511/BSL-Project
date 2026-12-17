@@ -98,8 +98,8 @@ export default function Dashboard({ bins, onNavigateToControl }: DashboardProps)
                           <dd className="text-[13px] font-medium text-on-surface">{bin.hasWeight === false ? '—' : `${bin.weight?.toFixed(1) || 0} kg`}</dd>
                         </div>
                         <div>
-                          <dt className="text-[11px] text-subtle">{t("Amonia")}</dt>
-                          <dd className="text-[13px] font-medium text-on-surface">{bin.gasText ?? `${bin.ammonia} ppm`}</dd>
+                          <dt className="text-[11px] text-subtle">{t("Khí metan")}</dt>
+                          <dd className="text-[13px] font-medium text-on-surface">{bin.gasText ?? '—'}</dd>
                         </div>
                       </dl>
                       <ChevronRight size={16} className="shrink-0 text-subtle" />

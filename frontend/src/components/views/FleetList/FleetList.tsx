@@ -11,12 +11,6 @@ interface FleetListProps {
   onNavigateToControl?: (id: string) => void;
 }
 
-const ammoniaClass = (ammonia: number) => {
-  if (ammonia >= 50) return 'text-status-critical';
-  if (ammonia >= 20) return 'text-status-warning';
-  return 'text-on-surface';
-};
-
 function StatusBadge({ status }: { status: string }) {
   const { t } = useLanguage();
   const tone = toneClass[toneOf(status)];
@@ -76,7 +70,7 @@ export default function FleetList({ bins, isAdmin, onNavigateToControl }: FleetL
               <FillBar bin={bin} />
             </div>
             <div className="flex w-full items-center justify-between text-xs">
-              <span className={`font-medium ${ammoniaClass(bin.ammonia)}`}>{bin.gasText ?? `${bin.ammonia} ppm`}</span>
+              <span className="font-medium text-on-surface">{bin.gasText ?? '—'}</span>
               <span className="text-subtle">{t(bin.lastUpdate)}</span>
             </div>
           </button>
@@ -110,7 +104,7 @@ export default function FleetList({ bins, isAdmin, onNavigateToControl }: FleetL
                 <td className="max-w-[260px] truncate px-5 py-3.5 text-[13px] text-muted">{bin.location || '—'}</td>
                 <td className="px-5 py-3.5"><StatusBadge status={bin.status} /></td>
                 <td className="px-5 py-3.5"><FillBar bin={bin} /></td>
-                <td className={`num px-5 py-3.5 text-[13px] font-medium ${ammoniaClass(bin.ammonia)}`}>{bin.gasText ?? `${bin.ammonia} ppm`}</td>
+                <td className="num px-5 py-3.5 text-[13px] font-medium text-on-surface">{bin.gasText ?? '—'}</td>
                 <td className="px-5 py-3.5 text-[13px] text-subtle">{t(bin.lastUpdate)}</td>
                 <td className="px-3 py-3.5 text-subtle"><ChevronRight size={16} /></td>
               </tr>

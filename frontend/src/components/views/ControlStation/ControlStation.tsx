@@ -38,8 +38,12 @@ export default function ControlStation({ initialBinId, bins, isAdmin, onSelectBi
   const onLatest = useCallback((row: TelemetryRow | null) => setLatestReading({ deviceId: binId, row }), [binId]);
   const reading = latestReading?.deviceId === binId ? latestReading.row : null;
   const ch4 = reading ? ch4Of(reading) : null;
-  const nh3Now: number | null = reading?.nh3 ?? null;
   const weightNow: number | null = reading?.weight ?? null;
+  // Trạng thái relay thật do thiết bị báo về (kèm số đo); chưa có thì dùng trạng thái bấm trên web.
+  const flagOf = (key: string) => typeof reading?.metrics?.[key] === 'boolean' ? (reading.metrics[key] as boolean) : null;
+  const fanOn = flagOf('relay_1') ?? ch1;
+  const pumpOn = flagOf('relay_3') ?? ch3;
+  const fanAuto = flagOf('fan_auto') === true;
   const readingTime = reading?.timestamp
     ? new Date(reading.timestamp).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' })
     : null;
@@ -80,7 +84,6 @@ export default function ControlStation({ initialBinId, bins, isAdmin, onSelectBi
 
   const tone = toneClass[toneOf(currentBin.status)];
   const metrics: { label: string; value: string; unit?: string }[] = [
-    { label: 'Khí Amonia', value: nh3Now === null ? '—' : nh3Now.toFixed(4), unit: 'PPM' },
     ...(ch4 !== null ? [{ label: 'Khí Metan (CH₄)', value: ch4.toFixed(2), unit: 'PPM' }] : []),
     { label: 'Khối lượng', value: weightNow === null ? '—' : weightNow.toFixed(2), unit: 'kg' },
   ];
@@ -111,7 +114,7 @@ export default function ControlStation({ initialBinId, bins, isAdmin, onSelectBi
 
       {/* Status and latest readings in one strip */}
       <div className="flex flex-col gap-2">
-        <div className={`grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-outline bg-outline ${metrics.length === 3 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
+        <div className={`grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-outline bg-outline ${metrics.length === 2 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
           <div className="flex flex-col gap-1.5 bg-surface p-5">
             <span className="eyebrow">{t("Trạng Thái")}</span>
             <span className={`flex items-center gap-2 text-lg font-semibold ${tone.text}`}>
@@ -145,13 +148,15 @@ export default function ControlStation({ initialBinId, bins, isAdmin, onSelectBi
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <RelayControl
               icon={Fan}
-              title={t("Quạt thông gió")} subtitle={t("Relay CH1 — Bật/tắt quạt")}
-              isOn={ch1} onChange={(val: boolean) => handleCommand(val ? 'fan_on' : 'fan_off', val, setCh1)}
+              title={t("Quạt thông gió")}
+              subtitle={fanAuto ? t("Tự bật vì khí metan cao") : t("Relay CH1 — Bật/tắt quạt")}
+              badge={fanAuto ? t("Tự động") : undefined}
+              isOn={fanOn} onChange={(val: boolean) => handleCommand(val ? 'fan_on' : 'fan_off', val, setCh1)}
             />
             <RelayControl
               icon={Droplet}
               title={t("Phun vi sinh")} subtitle={t("Relay CH3 — Bật/tắt bơm phun")}
-              isOn={ch3} onChange={(val: boolean) => handleCommand(val ? 'pump_on' : 'pump_off', val, setCh3)}
+              isOn={pumpOn} onChange={(val: boolean) => handleCommand(val ? 'pump_on' : 'pump_off', val, setCh3)}
             />
             <RelayControl
               icon={Zap}
@@ -204,8 +209,8 @@ export default function ControlStation({ initialBinId, bins, isAdmin, onSelectBi
   );
 }
 
-function RelayControl({ icon: Icon, title, subtitle, isOn, onChange, isPulse }: {
-  icon: typeof Zap; title: string; subtitle: string; isOn: boolean; onChange: (value: boolean) => void; isPulse?: boolean;
+function RelayControl({ icon: Icon, title, subtitle, isOn, onChange, isPulse, badge }: {
+  icon: typeof Zap; title: string; subtitle: string; isOn: boolean; onChange: (value: boolean) => void; isPulse?: boolean; badge?: string;
 }) {
   const { t } = useLanguage();
   return (
@@ -215,7 +220,10 @@ function RelayControl({ icon: Icon, title, subtitle, isOn, onChange, isPulse }: 
            <Icon size={20} />
          </div>
          <div className="flex min-w-0 flex-col">
-           <span className="truncate text-sm font-semibold text-on-surface">{title}</span>
+           <span className="flex items-center gap-2 truncate text-sm font-semibold text-on-surface">
+             {title}
+             {badge && <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-semibold text-primary">{badge}</span>}
+           </span>
            <span className="truncate text-xs text-subtle">{subtitle}</span>
          </div>
        </div>
