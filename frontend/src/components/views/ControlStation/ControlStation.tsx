@@ -41,7 +41,7 @@ export default function ControlStation({ initialBinId, bins, isAdmin, onSelectBi
   const nh3Now: number | null = reading?.nh3 ?? null;
   const weightNow: number | null = reading?.weight ?? null;
   const readingTime = reading?.timestamp
-    ? new Date(reading.timestamp).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    ? new Date(reading.timestamp).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' })
     : null;
   const isLoadingHistory = history?.deviceId !== currentBin.id;
   const latestImageId = isLoadingHistory ? undefined : history.images[0]?.id;

@@ -92,7 +92,9 @@ export default function Home() {
     void refreshData();
     const refreshOnFocus = () => { void refreshData(); };
     window.addEventListener('focus', refreshOnFocus);
-    return () => window.removeEventListener('focus', refreshOnFocus);
+    // Live readings land in the database every few seconds; poll while the tab is visible.
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') void refreshData(); }, 15000);
+    return () => { window.removeEventListener('focus', refreshOnFocus); clearInterval(timer); };
   }, [isAuthenticated, refreshData]);
 
   const toggleSidebar = () => setSidebarOpen(!isSidebarOpen);

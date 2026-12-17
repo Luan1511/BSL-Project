@@ -54,7 +54,7 @@ export default function TelemetryChart({ deviceId, onLatest }: Props) {
       if (!active) return;
       setRows(data);
       onLatest?.(data[0] ?? null);
-      timer = setTimeout(load, 30000);
+      timer = setTimeout(load, 10000);
     }
     void load();
     return () => { active = false; clearTimeout(timer); };
