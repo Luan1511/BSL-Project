@@ -82,10 +82,10 @@ export default function RearingPanel({ deviceId, onHistory, onJournal }: {
       {current === null && !canOperate && <p className="text-sm text-muted">{t("Chưa có lứa đang nuôi.")}</p>}
       {current === null && canOperate && (
         <form onSubmit={start} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-          <label className="flex flex-col gap-1.5 text-[13px] font-medium">{t("Khối lượng sâu ban đầu (kg)")}<input type="number" required min="0.001" step="0.001" value={weight} onChange={e => setWeight(e.target.value)}
+          <label className="flex h-full flex-col justify-between gap-1.5 text-[13px] font-medium">{t("Khối lượng sâu ban đầu (kg)")}<input type="number" required min="0.001" step="0.001" value={weight} onChange={e => setWeight(e.target.value)}
               className="input font-normal" />
           </label>
-          <label className="flex flex-col gap-1.5 text-[13px] font-medium">{t("Tuổi sâu sau nở (ngày)")}<input type="number" required min="0" max="41" step="0.1" value={age} onChange={e => setAge(e.target.value)}
+          <label className="flex h-full flex-col justify-between gap-1.5 text-[13px] font-medium">{t("Tuổi sâu sau nở (ngày)")}<input type="number" required min="0" max="41" step="0.1" value={age} onChange={e => setAge(e.target.value)}
               className="input font-normal" />
           </label>
           <div className="sm:col-span-2 lg:col-span-1 xl:col-span-2">
