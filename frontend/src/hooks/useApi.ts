@@ -3,6 +3,14 @@ import { api } from '@/lib/api';
 import type { BinData } from '@/data/mockData';
 import type { ImageRecord } from '@/lib/rearing';
 
+export interface TelemetryRow {
+  id: string;
+  timestamp: string | null;
+  weight: number | null;
+  nh3: number | null;
+  metrics: Record<string, unknown> | null;
+}
+
 export type UserRole = 'admin' | 'viewer';
 
 export interface UserAccount {
@@ -48,36 +56,42 @@ export const useApi = () => {
   // Parse API device to BinData for UI
   const parseDeviceToBinData = (device: any): BinData => {
     // If telemetry is attached, find it (could be flat or nested)
-    const weight = device.weight ?? device.latest_telemetry?.weight ?? 0;
-    const nh3 = device.nh3 ?? device.latest_telemetry?.nh3 ?? 0;
-    
+    const rawWeight = device.weight ?? device.latest_telemetry?.weight ?? null;
+    const rawNh3 = device.nh3 ?? device.latest_telemetry?.nh3 ?? null;
+    const rawCh4 = device.latest_telemetry?.metrics?.ch4_ppm;
+    const ch4 = typeof rawCh4 === 'number' ? rawCh4 : null;
+    const weight = rawWeight ?? 0;
+    const nh3 = rawNh3 ?? 0;
+
+    const fmtPpm = (v: number) => v.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
+    const gasParts: string[] = [];
+    if (rawNh3 !== null) gasParts.push(`${fmtPpm(rawNh3)} ppm NH₃`);
+    if (ch4 !== null) gasParts.push(`${fmtPpm(ch4)} ppm CH₄`);
+    const gasText = gasParts.length > 0 ? gasParts.join(' · ') : '—';
+
     // Calculate fill based on max 50kg
     const fill = Math.min(Math.round((weight / 50) * 100), 100);
 
     // Determine status and last update
     let status: BinData['status'] = 'normal';
-    let lastUpdateStr = 'Vừa xong';
+    const fmtTime = (iso: string) => new Date(iso).toLocaleString('vi-VN', {
+      day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+    });
 
     if (device.waste_status) {
        status = device.waste_status.is_full ? 'critical' : 'normal';
-       if (device.waste_status.last_checked_at) {
-          lastUpdateStr = new Date(device.waste_status.last_checked_at).toLocaleString('vi-VN', {
-            day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
-          });
-       }
     } else {
        if (!device.is_active) status = 'inactive';
        else if (fill >= 95) status = 'full';
        else if (fill >= 80) status = 'near_full';
-       else if (nh3 >= 1.0) status = 'critical'; 
+       else if (nh3 >= 1.0) status = 'critical';
        else if (nh3 >= 0.5) status = 'warning';
-       
-       if (device.latest_telemetry?.timestamp) {
-          lastUpdateStr = new Date(device.latest_telemetry.timestamp).toLocaleString('vi-VN', {
-            day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
-          });
-       }
     }
+
+    // Ưu tiên thời điểm có số đo thật; không có thì mới dùng lần kiểm tra rác
+    const lastIso: string | null =
+      device.latest_telemetry?.timestamp ?? device.waste_status?.last_checked_at ?? null;
+    const lastUpdateStr = lastIso ? fmtTime(lastIso) : 'Chưa có dữ liệu';
 
     return {
       id: device.id, // Using UUID for routing/selection
@@ -91,6 +105,9 @@ export const useApi = () => {
       weight: weight,
       ammonia: nh3,
       lastUpdate: lastUpdateStr,
+      methane: ch4,
+      hasWeight: rawWeight !== null,
+      gasText,
     };
   };
 
@@ -171,6 +188,16 @@ export const useApi = () => {
     }
   }, []);
 
+  const getDeviceTelemetry = useCallback(async (deviceId: string): Promise<TelemetryRow[]> => {
+    try {
+      const { data } = await api.get<TelemetryRow[]>(`/devices/${deviceId}/telemetry`);
+      return data;
+    } catch (err: any) {
+      console.error(`Error fetching telemetry for device ${deviceId}`, err);
+      return [];
+    }
+  }, []);
+
   const getDeviceImageUrl = useCallback(async (deviceId: string, imageId: string) => {
     try {
       const { data } = await api.get(`/devices/${deviceId}/images/${imageId}/content`, { responseType: 'blob' });
@@ -237,6 +264,7 @@ export const useApi = () => {
     sendCommand,
     updateDevice,
     getDeviceImages,
+    getDeviceTelemetry,
     getDeviceImageUrl,
     getDeviceAlerts,
     getAllAlerts,

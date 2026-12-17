@@ -10,6 +10,10 @@ export interface BinData {
   weight: number;
   ammonia: number;
   lastUpdate: string;
+  // Số đo thật mới nhất (không bắt buộc, mock data không có)
+  methane?: number | null;
+  hasWeight?: boolean;
+  gasText?: string;
 }
 
 export const MockData = {

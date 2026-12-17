@@ -15,7 +15,7 @@ interface CarbonCreditsProps {
 // Simulation assumptions — shown on the page so the figures are never mistaken for audited data
 const EMISSION_FACTOR = 0.5; // kg CO2e avoided per kg organic waste kept out of landfill
 const CREDIT_PRICE_VND = 200000; // per credit (1 credit = 1 t CO2e)
-const SERIES_COLOR = '#2a78d6'; // categorical slot 1, validated against the light surface
+const SERIES_COLOR = 'var(--color-primary)'; // single series: the brand accent
 
 const seed = (s: string) => Array.from(s).reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 export default function CarbonCredits({ bins }: CarbonCreditsProps) {
@@ -80,15 +80,15 @@ export default function CarbonCredits({ bins }: CarbonCreditsProps) {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-lg font-semibold text-on-surface mb-1">{t("Tín Chỉ Carbon")}</h2>
-          <p className="text-sm text-on-surface opacity-50">{t("Quy đổi lượng rác hữu cơ đã xử lý thành giảm phát thải CO₂e và tín chỉ carbon")}</p>
+          <h1 className="page-title">{t("Tín Chỉ Carbon")}</h1>
+          <p className="page-subtitle">{t("Quy đổi lượng rác hữu cơ đã xử lý thành giảm phát thải CO₂e và tín chỉ carbon")}</p>
         </div>
         <div className="flex items-center gap-2">
           <MockBadge />
-          <button onClick={exportCsv} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-on-primary text-xs font-semibold hover:opacity-90">
+          <button onClick={exportCsv} className="btn btn-primary h-8 px-3 text-xs">
             <FileDown size={14} /> {t("Xuất báo cáo ESG (CSV)")}</button>
         </div>
       </div>
@@ -103,7 +103,7 @@ export default function CarbonCredits({ bins }: CarbonCreditsProps) {
       <div className="card flex flex-col gap-3">
         <div className="flex justify-between items-center gap-2">
           <h3 className="text-base font-semibold text-on-surface">{t("Giảm phát thải theo tháng (kg CO₂e)")}</h3>
-          <button onClick={() => setShowTable((v) => !v)} className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-outline text-xs text-on-surface hover:bg-black/5">
+          <button onClick={() => setShowTable((v) => !v)} className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-outline text-xs text-on-surface hover:bg-surface-highest">
             <Table2 size={13} /> {showTable ? t('Xem biểu đồ') : t('Xem bảng')}
           </button>
         </div>
@@ -112,7 +112,7 @@ export default function CarbonCredits({ bins }: CarbonCreditsProps) {
             <tbody>
               {months.map((m) => (
                 <tr key={m.label} className="border-t border-outline first:border-t-0">
-                  <td className="py-1.5 text-on-surface opacity-70">{t("Tháng")} {m.label}</td>
+                  <td className="py-1.5 text-muted">{t("Tháng")} {m.label}</td>
                   <td className="py-1.5 text-right font-medium text-on-surface">{fmt(m.co2eKg)} kg CO₂e</td>
                 </tr>
               ))}
@@ -129,7 +129,7 @@ export default function CarbonCredits({ bins }: CarbonCreditsProps) {
                 content={({ active, payload, label }) =>
                   active && payload?.length ? (
                     <div className="bg-surface border border-outline rounded-lg shadow-md px-3 py-2 text-xs">
-                      <div className="text-on-surface opacity-60 mb-0.5">{t("Tháng")} {label}</div>
+                      <div className="text-muted mb-0.5">{t("Tháng")} {label}</div>
                       <div className="flex items-center gap-1.5 font-semibold text-on-surface">
                         <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: SERIES_COLOR }} />
                         {fmt(Number(payload[0].value))} kg CO₂e
@@ -142,7 +142,7 @@ export default function CarbonCredits({ bins }: CarbonCreditsProps) {
             </BarChart>
           </ResponsiveContainer>
         )}
-        <p className="text-[11px] text-on-surface opacity-50">
+        <p className="text-[11px] text-subtle">
           {t('Giả định mô phỏng: công suất {min}–{max} kg/ngày/thiết bị (theo catalog), hệ số {factor} kg CO₂e tránh phát thải cho mỗi kg rác hữu cơ không chôn lấp, 1 tín chỉ = 1 tCO₂e, giá {price}/tín chỉ.', {
             min: fmt(Product.dailyKgMin), max: fmt(Product.dailyKgMax, 1), factor: fmt(EMISSION_FACTOR, 1), price: vnd(CREDIT_PRICE_VND),
           })}
@@ -154,7 +154,7 @@ export default function CarbonCredits({ bins }: CarbonCreditsProps) {
           <div className="px-5 py-3 border-b border-outline text-sm font-semibold text-on-surface">{t("Theo thiết bị")}</div>
           <table className="w-full min-w-[520px] text-sm">
             <thead>
-              <tr className="text-left text-[11px] font-semibold tracking-wide text-on-surface opacity-50 uppercase">
+              <tr className="table-head text-left">
                 <th className="px-5 py-2.5">{t("Thiết bị")}</th><th className="px-5 py-2.5 text-right">{t("Rác (kg)")}</th>
                 <th className="px-5 py-2.5 text-right">CO₂e (kg)</th><th className="px-5 py-2.5">{t("Trạng thái")}</th>
               </tr>
@@ -166,13 +166,13 @@ export default function CarbonCredits({ bins }: CarbonCreditsProps) {
                   <td className="px-5 py-3 text-right text-on-surface">{fmt(d.wasteKg)}</td>
                   <td className="px-5 py-3 text-right text-on-surface">{fmt(d.co2eKg)}</td>
                   <td className="px-5 py-3">
-                    <span className={`px-2 py-0.5 rounded text-[11px] font-semibold ${d.verified ? 'bg-emerald-500/10 text-emerald-600' : 'bg-amber-500/10 text-amber-600'}`}>
+                    <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${d.verified ? 'bg-primary-soft text-primary' : 'bg-status-warning/10 text-status-warning'}`}>
                       {d.verified ? t('Đã thẩm định') : t('Chờ thẩm định')}
                     </span>
                   </td>
                 </tr>
               ))}
-              {devices.length === 0 && <tr><td colSpan={4} className="px-5 py-8 text-center text-on-surface opacity-50">{t("Chưa có thiết bị nào.")}</td></tr>}
+              {devices.length === 0 && <tr><td colSpan={4} className="px-5 py-8 text-center text-subtle">{t("Chưa có thiết bị nào.")}</td></tr>}
             </tbody>
           </table>
         </div>
@@ -181,7 +181,7 @@ export default function CarbonCredits({ bins }: CarbonCreditsProps) {
           <div className="px-5 py-3 border-b border-outline text-sm font-semibold text-on-surface">{t("Sổ tín chỉ carbon")}</div>
           <table className="w-full min-w-[520px] text-sm">
             <thead>
-              <tr className="text-left text-[11px] font-semibold tracking-wide text-on-surface opacity-50 uppercase">
+              <tr className="table-head text-left">
                 <th className="px-5 py-2.5">{t("Đợt")}</th><th className="px-5 py-2.5 text-right">{t("Tín chỉ")}</th>
                 <th className="px-5 py-2.5">{t("Trạng thái")}</th><th className="px-5 py-2.5">{t("Ghi chú")}</th>
               </tr>
@@ -192,9 +192,9 @@ export default function CarbonCredits({ bins }: CarbonCreditsProps) {
                   <td className="px-5 py-3 font-medium text-on-surface">{t(l.batch)}</td>
                   <td className="px-5 py-3 text-right text-on-surface">{fmt(l.amount, 2)}</td>
                   <td className="px-5 py-3">
-                    <span className={`px-2 py-0.5 rounded text-[11px] font-semibold ${l.status === 'Đã cấp' ? 'bg-emerald-500/10 text-emerald-600' : 'bg-amber-500/10 text-amber-600'}`}>{t(l.status)}</span>
+                    <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${l.status === 'Đã cấp' ? 'bg-primary-soft text-primary' : 'bg-status-warning/10 text-status-warning'}`}>{t(l.status)}</span>
                   </td>
-                  <td className="px-5 py-3 text-on-surface opacity-70">{t(l.buyer)}</td>
+                  <td className="px-5 py-3 text-muted">{t(l.buyer)}</td>
                 </tr>
               ))}
             </tbody>
@@ -212,7 +212,7 @@ function Stat({ icon: Icon, label, value }: { icon: LucideIcon; label: string; v
         <Icon size={22} />
       </div>
       <div className="flex flex-col min-w-0">
-        <span className="text-xs text-on-surface opacity-60">{label}</span>
+        <span className="text-xs text-muted">{label}</span>
         <span className="text-xl font-semibold text-on-surface truncate">{value}</span>
       </div>
     </div>

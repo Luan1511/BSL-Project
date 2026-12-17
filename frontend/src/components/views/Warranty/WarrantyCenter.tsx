@@ -100,21 +100,23 @@ export default function WarrantyCenter({ bins, tab: tabParam, onTabChange }: War
   })));
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-on-surface mb-1">{t("Bảo Hành & Vật Tư Thay Thế")}</h2>
-          <p className="text-sm text-on-surface opacity-50">{t('Theo dõi bảo hành thiết bị, báo cáo sự cố và đặt vật tư từ {cooperative}', { cooperative: t(Cooperative.shortName) })}</p>
+          <h1 className="page-title">{t("Bảo Hành & Vật Tư Thay Thế")}</h1>
+          <p className="page-subtitle">{t('Theo dõi bảo hành thiết bị, báo cáo sự cố và đặt vật tư từ {cooperative}', { cooperative: t(Cooperative.shortName) })}</p>
         </div>
         <MockBadge />
       </div>
 
-      <div className="flex gap-1 p-1 bg-surface-highest rounded-xl overflow-x-auto">
+      <div className="flex gap-6 overflow-x-auto overflow-y-hidden border-b border-outline" role="tablist">
         {TABS.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
+            role="tab"
+            aria-selected={tab === id}
             onClick={() => setTab(id)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${tab === id ? 'bg-surface shadow-sm text-on-surface' : 'text-on-surface opacity-60 hover:opacity-100'}`}
+            className={`-mb-px flex items-center gap-2 border-b-2 py-2.5 text-sm font-medium whitespace-nowrap transition-colors ${tab === id ? 'border-primary text-on-surface' : 'border-transparent text-muted hover:text-on-surface'}`}
           >
             <Icon size={16} /> {t(label)}
           </button>
@@ -125,7 +127,7 @@ export default function WarrantyCenter({ bins, tab: tabParam, onTabChange }: War
         <div className="card !p-0 overflow-x-auto">
           <table className="w-full min-w-[900px] text-sm">
             <thead>
-              <tr className="text-left text-[11px] font-semibold tracking-wide text-on-surface opacity-50 uppercase">
+              <tr className="table-head text-left">
                 <th className="px-5 py-3">{t("Thiết bị")}</th>
                 <th className="px-5 py-3">{t("Gói")}</th>
                 <th className="px-5 py-3">{t("Bàn giao")}</th>
@@ -138,13 +140,13 @@ export default function WarrantyCenter({ bins, tab: tabParam, onTabChange }: War
             <tbody>
               {warranties.map((w) => (
                 <tr key={w.bin.id} className="border-t border-outline align-top">
-                  <td className="px-5 py-3 font-medium text-on-surface">{w.bin.name}</td>
+                  <td className="px-5 py-3 font-medium whitespace-nowrap text-on-surface">{w.bin.name}</td>
                   <td className="px-5 py-3">
-                    <span className={`px-2 py-0.5 rounded text-[11px] font-semibold ${w.plan === 'B2B' ? 'bg-blue-500/10 text-blue-600' : 'bg-violet-500/10 text-violet-600'}`}>
+                    <span className={`inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${w.plan === 'B2B' ? 'bg-primary-soft text-primary' : 'bg-status-overload/10 text-status-overload'}`}>
                       {w.plan === 'B2B' ? t('B2B · Thuê bao') : t('B2C · Mua đứt')}
                     </span>
                   </td>
-                  <td className="px-5 py-3 text-on-surface opacity-80">{fmtDate(w.handover, locale)}</td>
+                  <td className="px-5 py-3 text-muted">{fmtDate(w.handover, locale)}</td>
                   {w.plan === 'B2B' ? (
                     <>
                       <td className="px-5 py-3"><Validity ok label={t('Trọn đời HĐ (đến {date})', { date: fmtDate(w.contractUntil, locale) })} /></td>
@@ -161,7 +163,7 @@ export default function WarrantyCenter({ bins, tab: tabParam, onTabChange }: War
                     </>
                   )}
                   <td className="px-5 py-3"><Validity ok label={t("Trọn đời")} /></td>
-                  <td className="px-5 py-3 text-on-surface opacity-80">{w.plan === 'B2B' ? fmtDate(w.nextService, locale) : t('Theo yêu cầu')}</td>
+                  <td className="px-5 py-3 text-muted">{w.plan === 'B2B' ? fmtDate(w.nextService, locale) : t('Theo yêu cầu')}</td>
                 </tr>
               ))}
               {warranties.length === 0 && <EmptyRow cols={7} text={t("Chưa có thiết bị nào.")} />}
@@ -197,15 +199,15 @@ function TicketsTab({ bins, tickets, onCreate }: { bins: BinData[]; tickets: Tic
     <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-4">
       <form className="card flex flex-col gap-3 h-fit" onSubmit={submit}>
         <span className="text-[15px] font-semibold text-on-surface">{t("Gửi yêu cầu bảo hành")}</span>
-        <select className="p-2.5 bg-surface-highest border border-outline rounded-lg text-sm" value={binId} onChange={(e) => setBinId(e.target.value)}>
+        <select className="input" value={binId} onChange={(e) => setBinId(e.target.value)}>
           {bins.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
         </select>
-        <select className="p-2.5 bg-surface-highest border border-outline rounded-lg text-sm" value={type} onChange={(e) => setType(e.target.value)}>
+        <select className="input" value={type} onChange={(e) => setType(e.target.value)}>
           {ISSUE_TYPES.map((issue) => <option key={issue} value={issue}>{t(issue)}</option>)}
         </select>
-        <textarea required rows={4} placeholder={t("Mô tả sự cố...")} className="p-2.5 bg-surface-highest border border-outline rounded-lg text-sm resize-none" value={description} onChange={(e) => setDescription(e.target.value)} />
-        <button type="submit" disabled={!binId} className="px-4 py-2 rounded-lg bg-primary text-on-primary text-sm font-semibold disabled:opacity-50">{t("Gửi yêu cầu")}</button>
-        <p className="text-xs text-on-surface opacity-60 flex items-center gap-1.5"><Clock size={13} /> {t("Phản hồi trong 2 – 6 giờ, xử lý tận nơi trong 24 giờ (nội thành Đà Nẵng).")}</p>
+        <textarea required rows={4} placeholder={t("Mô tả sự cố...")} className="input h-auto resize-none py-2.5" value={description} onChange={(e) => setDescription(e.target.value)} />
+        <button type="submit" disabled={!binId} className="btn btn-primary">{t("Gửi yêu cầu")}</button>
+        <p className="text-xs text-muted flex items-center gap-1.5"><Clock size={13} /> {t("Phản hồi trong 2 – 6 giờ, xử lý tận nơi trong 24 giờ (nội thành Đà Nẵng).")}</p>
       </form>
 
       <div className="flex flex-col gap-3">
@@ -214,22 +216,22 @@ function TicketsTab({ bins, tickets, onCreate }: { bins: BinData[]; tickets: Tic
             <div className="flex flex-wrap justify-between gap-2">
               <div className="flex flex-col">
                 <span className="text-sm font-semibold text-on-surface">{ticket.code} · {t(ticket.type)}</span>
-                <span className="text-xs text-on-surface opacity-60">{ticket.binName} · {ticket.created.toLocaleString(locale, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>
+                <span className="text-xs text-muted">{ticket.binName} · {ticket.created.toLocaleString(locale, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>
               </div>
-              <span className={`h-fit px-2 py-0.5 rounded text-[11px] font-semibold ${ticket.step === 3 ? 'bg-emerald-500/10 text-emerald-600' : 'bg-amber-500/10 text-amber-600'}`}>{t(TICKET_STEPS[ticket.step])}</span>
+              <span className={`inline-flex h-fit whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${ticket.step === 3 ? 'bg-primary-soft text-primary' : 'bg-status-warning/10 text-status-warning'}`}>{t(TICKET_STEPS[ticket.step])}</span>
             </div>
-            <p className="text-sm text-on-surface opacity-80">{ticket.sample ? t(ticket.description) : ticket.description}</p>
+            <p className="text-sm text-muted">{ticket.sample ? t(ticket.description) : ticket.description}</p>
             <div className="flex gap-1.5">
               {TICKET_STEPS.map((s, i) => (
                 <div key={s} className="flex-1 flex flex-col gap-1">
-                  <div className={`h-1.5 rounded-full ${i <= ticket.step ? 'bg-emerald-500' : 'bg-outline'}`} />
-                  <span className="text-[10px] text-on-surface opacity-60">{t(s)}</span>
+                  <div className={`h-1.5 rounded-full ${i <= ticket.step ? 'bg-primary' : 'bg-outline'}`} />
+                  <span className="text-[10px] text-muted">{t(s)}</span>
                 </div>
               ))}
             </div>
           </div>
         ))}
-        {tickets.length === 0 && <div className="card text-sm text-on-surface opacity-50 text-center">{t("Chưa có yêu cầu bảo hành.")}</div>}
+        {tickets.length === 0 && <div className="card text-sm text-subtle text-center">{t("Chưa có yêu cầu bảo hành.")}</div>}
       </div>
     </div>
   );
@@ -259,20 +261,20 @@ function OrdersTab({ bins, orders, onCreate }: { bins: BinData[]; orders: Order[
             <div className="relative">
               <PartPhotos images={p.images} name={t(p.name)} />
               {p.wear && (
-                <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/90 text-emerald-700 border border-emerald-500/30 shadow-sm">{t("B2C −30% sau hạn BH 6 tháng")}</span>
+                <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/90 text-primary border border-emerald-500/30 shadow-sm">{t("B2C −30% sau hạn BH 6 tháng")}</span>
               )}
             </div>
             <div className="p-4 flex flex-col gap-3 flex-1">
               <div className="flex flex-col gap-0.5 min-h-[3.25rem]">
                 <span className="text-sm font-semibold text-on-surface">{t(p.name)}</span>
-                <span className="text-xs text-on-surface opacity-60 line-clamp-2">{t(p.detail)}</span>
+                <span className="text-xs text-muted line-clamp-2">{t(p.detail)}</span>
               </div>
               <div className="flex items-center justify-between mt-auto">
                 <span className="text-base font-bold text-on-surface">{vnd(p.price, locale)}</span>
                 <div className="flex items-center gap-1">
-                  <button className="p-1.5 rounded-lg border border-outline hover:bg-black/5" onClick={() => setQty(p.id, (cart[p.id] || 0) - 1)}><Minus size={14} /></button>
+                  <button className="p-1.5 rounded-lg border border-outline hover:bg-surface-highest" onClick={() => setQty(p.id, (cart[p.id] || 0) - 1)}><Minus size={14} /></button>
                   <span className="w-7 text-center text-sm font-semibold">{cart[p.id] || 0}</span>
-                  <button className="p-1.5 rounded-lg border border-outline hover:bg-black/5" onClick={() => setQty(p.id, (cart[p.id] || 0) + 1)}><Plus size={14} /></button>
+                  <button className="p-1.5 rounded-lg border border-outline hover:bg-surface-highest" onClick={() => setQty(p.id, (cart[p.id] || 0) + 1)}><Plus size={14} /></button>
                 </div>
               </div>
             </div>
@@ -286,10 +288,10 @@ function OrdersTab({ bins, orders, onCreate }: { bins: BinData[]; orders: Order[
           <span className="text-sm font-semibold text-on-surface">{t('{count} mặt hàng · {total}', { count: items.length, total: vnd(total, locale) })}</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <select className="p-2 bg-surface-highest border border-outline rounded-lg text-sm" value={binId} onChange={(e) => setBinId(e.target.value)}>
+          <select className="input h-9 w-auto" value={binId} onChange={(e) => setBinId(e.target.value)}>
             {bins.map((b) => <option key={b.id} value={b.id}>{t("Giao cho:")} {b.name}</option>)}
           </select>
-          <button disabled={items.length === 0 || !binId} onClick={placeOrder} className="px-4 py-2 rounded-lg bg-primary text-on-primary text-sm font-semibold disabled:opacity-40">{t("Đặt hàng")}</button>
+          <button disabled={items.length === 0 || !binId} onClick={placeOrder} className="btn btn-primary">{t("Đặt hàng")}</button>
         </div>
       </div>
 
@@ -297,7 +299,7 @@ function OrdersTab({ bins, orders, onCreate }: { bins: BinData[]; orders: Order[
         <div className="px-5 py-3 border-b border-outline flex items-center gap-2 text-sm font-semibold text-on-surface"><Truck size={16} /> {t("Đơn đã đặt")}</div>
         <table className="w-full min-w-[900px] text-sm">
           <thead>
-            <tr className="text-left text-[11px] font-semibold tracking-wide text-on-surface opacity-50 uppercase">
+            <tr className="table-head text-left">
               <th className="px-5 py-2.5">{t("Mã đơn")}</th><th className="px-5 py-2.5">{t("Ngày đặt")}</th><th className="px-5 py-2.5">{t("Thiết bị")}</th>
               <th className="px-5 py-2.5">{t("Vật tư")}</th><th className="px-5 py-2.5">{t("Tổng")}</th><th className="px-5 py-2.5">{t("Trạng thái")}</th>
             </tr>
@@ -306,11 +308,11 @@ function OrdersTab({ bins, orders, onCreate }: { bins: BinData[]; orders: Order[
             {orders.map((o) => (
               <tr key={o.code + o.created.getTime()} className="border-t border-outline align-top">
                 <td className="px-5 py-3 font-medium">{o.code}</td>
-                <td className="px-5 py-3 opacity-80">{fmtDate(o.created, locale)}</td>
-                <td className="px-5 py-3 opacity-80">{o.binName}</td>
-                <td className="px-5 py-3 opacity-80">{o.items.map((i) => `${i.qty}× ${t(i.name)}`).join(', ')}</td>
+                <td className="px-5 py-3 text-muted">{fmtDate(o.created, locale)}</td>
+                <td className="px-5 py-3 text-muted">{o.binName}</td>
+                <td className="px-5 py-3 text-muted">{o.items.map((i) => `${i.qty}× ${t(i.name)}`).join(', ')}</td>
                 <td className="px-5 py-3 font-semibold">{vnd(o.total, locale)}</td>
-                <td className="px-5 py-3"><span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-500/10 text-blue-600">{t(o.status)}</span></td>
+                <td className="px-5 py-3"><span className="inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold bg-primary-soft text-primary">{t(o.status)}</span></td>
               </tr>
             ))}
             {orders.length === 0 && <EmptyRow cols={6} text={t("Chưa có đơn hàng.")} />}
@@ -327,24 +329,24 @@ function PolicyTab() {
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div className="card flex flex-col gap-3">
         <span className="text-[15px] font-semibold text-on-surface">{t("Khách hàng B2B")}</span>
-        <span className="text-xs text-on-surface opacity-60">{t(WarrantyPolicy.b2b.audience)}</span>
+        <span className="text-xs text-muted">{t(WarrantyPolicy.b2b.audience)}</span>
         <ul className="flex flex-col gap-2">
-          {WarrantyPolicy.b2b.points.map((p) => <li key={p} className="flex gap-2 text-sm text-on-surface"><BadgeCheck size={16} className="text-emerald-500 flex-shrink-0 mt-0.5" />{t(p)}</li>)}
+          {WarrantyPolicy.b2b.points.map((p) => <li key={p} className="flex gap-2 text-sm text-on-surface"><BadgeCheck size={16} className="text-primary flex-shrink-0 mt-0.5" />{t(p)}</li>)}
         </ul>
       </div>
       <div className="card flex flex-col gap-3">
         <span className="text-[15px] font-semibold text-on-surface">{t("Khách hàng B2C")}</span>
-        <span className="text-xs text-on-surface opacity-60">{t(WarrantyPolicy.b2c.audience)}</span>
+        <span className="text-xs text-muted">{t(WarrantyPolicy.b2c.audience)}</span>
         {WarrantyPolicy.b2c.items.map((i) => (
           <div key={i.group} className="p-3 rounded-lg bg-surface-highest flex flex-col gap-1">
             <div className="flex justify-between gap-2 text-sm font-semibold text-on-surface"><span>{t(i.group)}</span><span className="whitespace-nowrap">{t(i.period)}</span></div>
-            <span className="text-xs text-on-surface opacity-70">{t(i.handling)}</span>
+            <span className="text-xs text-muted">{t(i.handling)}</span>
           </div>
         ))}
       </div>
       <div className="card flex flex-col gap-3">
         <span className="text-[15px] font-semibold text-on-surface">{t("Trường hợp từ chối bảo hành miễn phí")}</span>
-        <ul className="list-disc pl-5 flex flex-col gap-1.5 text-sm text-on-surface opacity-80">
+        <ul className="list-disc pl-5 flex flex-col gap-1.5 text-sm text-muted">
           {WarrantyPolicy.exclusions.map((e) => <li key={e}>{t(e)}</li>)}
         </ul>
       </div>
@@ -353,13 +355,13 @@ function PolicyTab() {
         {WarrantyPolicy.process.map((p, i) => (
           <div key={p.step} className="flex gap-3 text-sm">
             <span className="w-6 h-6 rounded-full bg-primary text-on-primary text-xs flex items-center justify-center flex-shrink-0">{i + 1}</span>
-            <div><strong className="text-on-surface">{t(p.step)}:</strong> <span className="text-on-surface opacity-80">{t(p.detail)}</span></div>
+            <div><strong className="text-on-surface">{t(p.step)}:</strong> <span className="text-muted">{t(p.detail)}</span></div>
           </div>
         ))}
         <div className="mt-1 p-3 rounded-lg bg-surface-highest text-sm text-on-surface flex flex-col gap-1">
           <span className="flex items-center gap-2"><Phone size={14} /> {t("Hotline:")} <strong>{Cooperative.hotline}</strong></span>
-          <span className="opacity-80">{t("Email:")} {Cooperative.email}</span>
-          <span className="opacity-80">{Cooperative.address}</span>
+          <span className="text-muted">{t("Email:")} {Cooperative.email}</span>
+          <span className="text-muted">{Cooperative.address}</span>
         </div>
       </div>
     </div>
@@ -374,7 +376,7 @@ function PartPhotos({ images, name }: { images: PartImage[]; name: string }) {
 
   if (visible.length === 0) {
     return (
-      <div className="h-44 bg-surface-highest border-b border-outline flex items-center justify-center text-emerald-600">
+      <div className="h-44 bg-surface-highest border-b border-outline flex items-center justify-center text-primary">
         <Package size={40} strokeWidth={1.5} />
       </div>
     );
@@ -404,9 +406,9 @@ function PartPhotos({ images, name }: { images: PartImage[]; name: string }) {
 }
 
 function Validity({ ok, label }: { ok: boolean; label: string }) {
-  return <span className={`text-xs font-medium ${ok ? 'text-emerald-600' : 'text-red-500'}`}>{ok ? '● ' : '○ '}{label}</span>;
+  return <span className={`text-xs font-medium ${ok ? 'text-primary' : 'text-status-critical'}`}>{ok ? '● ' : '○ '}{label}</span>;
 }
 
 function EmptyRow({ cols, text }: { cols: number; text: string }) {
-  return <tr><td colSpan={cols} className="px-5 py-8 text-center text-on-surface opacity-50">{text}</td></tr>;
+  return <tr><td colSpan={cols} className="px-5 py-8 text-center text-subtle">{text}</td></tr>;
 }

@@ -16,7 +16,7 @@ export function ReportNumbers({ report }: { report: BatchReport }) {
     ['Rác nạp trong ngày', feeding], ['Rác nạp lũy kế', cumulative],
   ];
   return <dl className="grid gap-x-4 gap-y-3 rounded-lg bg-surface-highest p-3 sm:grid-cols-2 lg:grid-cols-4">
-    {entries.map(([label, value]) => <div key={label}><dt className="text-xs opacity-70">{t(label)}</dt><dd className="text-sm font-semibold">{value}</dd></div>)}
+    {entries.map(([label, value]) => <div key={label}><dt className="text-xs text-muted">{t(label)}</dt><dd className="text-sm font-semibold">{value}</dd></div>)}
   </dl>;
 }
 

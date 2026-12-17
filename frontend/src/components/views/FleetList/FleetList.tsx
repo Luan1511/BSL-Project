@@ -1,166 +1,123 @@
 "use client";
 
 import { useLanguage } from '@/components/common/Language';
-import { useEffect, useState } from 'react';
 import { BinData } from '@/data/mockData';
-import { WifiOff, AlertTriangle, AlertCircle, AlertOctagon, CheckCircle } from 'lucide-react';
+import { ChevronRight, Download } from 'lucide-react';
+import { statusLabel, toneClass, toneOf } from '@/lib/status';
 
 interface FleetListProps {
   bins: BinData[];
+  isAdmin: boolean;
   onNavigateToControl?: (id: string) => void;
 }
 
-const getStatusColor = (status: string) => {
-  switch (status) {
-    case 'warning':
-    case 'near_full': return 'var(--color-status-warning)';
-    case 'critical':
-    case 'full': return 'var(--color-status-critical)';
-    case 'overload': return 'purple';
-    case 'inactive': return 'var(--color-status-inactive)';
-    default: return 'var(--color-status-normal)';
-  }
+const ammoniaClass = (ammonia: number) => {
+  if (ammonia >= 50) return 'text-status-critical';
+  if (ammonia >= 20) return 'text-status-warning';
+  return 'text-on-surface';
 };
 
-const getStatusIcon = (status: string) => {
-  switch (status) {
-    case 'inactive': return WifiOff;
-    case 'warning':
-    case 'near_full': return AlertTriangle;
-    case 'critical':
-    case 'full': return AlertCircle;
-    case 'overload': return AlertOctagon;
-    default: return CheckCircle;
-  }
-};
-
-const getStatusLabel = (status: string) => {
-  switch (status) {
-    case 'normal': return 'Bình thường';
-    case 'near_full': return 'Gần đầy rác';
-    case 'full': return 'Đã đầy rác';
-    case 'overload': return 'Quá tải';
-    case 'inactive': return 'Ngừng hoạt động';
-    default: return status;
-  }
-};
-
-const getAmmoniaColor = (ammonia: number) => {
-  if (ammonia >= 50) return 'var(--color-status-critical)';
-  if (ammonia >= 20) return 'var(--color-status-warning)';
-  return 'var(--color-on-surface)';
-};
-
-export default function FleetList({ bins, onNavigateToControl }: FleetListProps) {
+function StatusBadge({ status }: { status: string }) {
   const { t } = useLanguage();
-  const [isMobile, setIsMobile] = useState(false);
+  const tone = toneClass[toneOf(status)];
+  return (
+    <span className={`badge ${tone.badge}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${tone.dot}`} />
+      {t(statusLabel(status))}
+    </span>
+  );
+}
 
-  useEffect(() => {
-    const checkMobile = () => setIsMobile(window.innerWidth < 768);
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-    return () => window.removeEventListener('resize', checkMobile);
-  }, []);
+function FillBar({ bin }: { bin: BinData }) {
+  if (bin.hasWeight === false) return <span className="text-[13px] text-subtle">—</span>;
+  const tone = toneClass[toneOf(bin.status)];
+  return (
+    <div className="flex items-center gap-3">
+      <div className="h-1.5 w-full max-w-[140px] overflow-hidden rounded-full bg-surface-highest">
+        <div className={`h-full rounded-full ${tone.bar}`} style={{ width: `${Math.min(100, Math.max(0, bin.fill))}%` }} />
+      </div>
+      <span className="num w-10 shrink-0 text-right text-[13px] font-medium text-on-surface">{bin.fill}%</span>
+    </div>
+  );
+}
+
+export default function FleetList({ bins, isAdmin, onNavigateToControl }: FleetListProps) {
+  const { t } = useLanguage();
+  const emptyMessage = isAdmin
+    ? t("Hệ thống chưa có thùng nào.")
+    : t("Tài khoản này chưa được cấp quyền xem thùng. Hãy đăng nhập bằng tài khoản admin hoặc yêu cầu admin cấp quyền.");
 
   return (
-    <div className="flex flex-col">
-      <div className="flex flex-col md:flex-row justify-between md:items-start gap-3 mb-4">
-        <div className="flex flex-col">
-          <h2 className="text-lg font-semibold text-on-surface mb-1">{t("Danh Sách Thùng")}</h2>
-          <p className="text-[13px] md:text-sm text-on-surface opacity-50">{t("Giám sát thực tế tất cả các thùng")}</p>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+        <div>
+          <h1 className="page-title">{t("Danh Sách Thùng")}</h1>
+          <p className="page-subtitle">{t("Giám sát thực tế tất cả các thùng")}</p>
         </div>
-        <button className="w-full md:w-auto bg-primary text-on-primary px-5 py-3 rounded-[10px] font-medium text-sm">{t("Xuất Báo Cáo")}</button>
+        <button className="btn btn-secondary w-full md:w-auto">
+          <Download size={16} />
+          {t("Xuất Báo Cáo")}
+        </button>
       </div>
 
-      {isMobile ? (
-        <div className="flex flex-col gap-3">
-          {bins.map(bin => {
-            const Icon = getStatusIcon(bin.status);
-            const color = getStatusColor(bin.status);
-            return (
-              <div key={bin.id} className="card p-3.5 cursor-pointer" onClick={() => onNavigateToControl?.(bin.id)}>
-                <div className="flex justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <Icon size={16} color={color} />
-                    <span className="text-sm font-semibold font-mono text-on-surface">{bin.name}</span>
-                  </div>
-                  <div className="px-2 py-[3px] rounded font-semibold text-[11px]" style={{ color, backgroundColor: `${color}1A` }}>
-                    {t(getStatusLabel(bin.status))}
-                  </div>
-                </div>
+      {/* Phone: one card per bin */}
+      <div className="flex flex-col gap-3 md:hidden">
+        {bins.length === 0 ? (
+          <div className="card text-center text-sm text-muted" role="status">{emptyMessage}</div>
+        ) : bins.map(bin => (
+          <button key={bin.id} className="card flex flex-col gap-3 !p-4 text-left transition-colors hover:border-outline-strong" onClick={() => onNavigateToControl?.(bin.id)}>
+            <div className="flex w-full items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-on-surface">{bin.name}</span>
+              <StatusBadge status={bin.status} />
+            </div>
+            <span className="text-[13px] text-muted">{bin.location || '—'}</span>
+            <div className="flex w-full flex-col gap-1.5">
+              <span className="text-xs text-subtle">{t("Mức đầy")}</span>
+              <FillBar bin={bin} />
+            </div>
+            <div className="flex w-full items-center justify-between text-xs">
+              <span className={`font-medium ${ammoniaClass(bin.ammonia)}`}>{bin.gasText ?? `${bin.ammonia} ppm`}</span>
+              <span className="text-subtle">{t(bin.lastUpdate)}</span>
+            </div>
+          </button>
+        ))}
+      </div>
 
-                <div className="text-[13px] font-medium text-on-surface mb-2.5">{bin.location || '—'}</div>
-
-                <div className="flex justify-between mb-1.5">
-                  <span className="text-xs text-on-surface opacity-50">{t("Mức đầy")}</span>
-                  <span className="text-xs font-semibold text-on-surface">{bin.fill}%</span>
-                </div>
-                
-                <div className="h-1.5 bg-outline rounded overflow-hidden mb-2.5">
-                  <div className="h-full rounded" style={{ width: `${bin.fill}%`, backgroundColor: color }} />
-                </div>
-
-                <div className="flex justify-between items-center">
-                  <div className="flex items-center text-xs font-medium">
-                    <span style={{ color: getAmmoniaColor(bin.ammonia) }}>{bin.ammonia} ppm</span>
-                  </div>
-                  <span className="text-[11px] text-on-surface opacity-50">{t(bin.lastUpdate)}</span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="bg-surface rounded-[10px] border border-outline overflow-hidden">
-          <div className="flex p-[12px_20px] bg-surface-highest text-[11px] font-semibold text-on-surface tracking-wide opacity-50">
-            <div className="flex-[2]">{t("TÊN THÙNG")}</div>
-            <div className="flex-[4]">{t("ĐỊA ĐIỂM")}</div>
-            <div className="flex-[3]">{t("MỨC ĐẦY")}</div>
-            <div className="flex-[2]">{t("KHÍ AMONIA")}</div>
-            <div className="flex-[2]">{t("CẬP NHẬT")}</div>
-          </div>
-          
-          <div className="flex flex-col">
-            {bins.map(bin => {
-              const Icon = getStatusIcon(bin.status);
-              const color = getStatusColor(bin.status);
-              return (
-                <div 
-                  key={bin.id} 
-                  className="flex p-[14px_20px] border-b border-outline cursor-pointer transition-colors duration-200 hover:bg-black/5 last:border-b-0"
-                  onClick={() => onNavigateToControl?.(bin.id)}
-                >
-                  <div className="flex-[2] flex items-center">
-                    <div className="flex items-center gap-2">
-                      <Icon size={16} color={color} />
-                      <span className="text-[13px] font-semibold font-mono text-on-surface">{bin.name}</span>
-                    </div>
-                  </div>
-                  <div className="flex-[4] flex items-center">
-                    <span className="text-[13px] font-medium text-on-surface">{bin.location || '—'}</span>
-                  </div>
-                  <div className="flex-[3] flex items-center">
-                    <div className="w-full flex flex-col pr-5">
-                      <span className="text-xs text-on-surface opacity-50 mb-1">{bin.fill}%</span>
-                      <div className="h-1.5 bg-outline rounded overflow-hidden">
-                        <div className="h-full rounded" style={{ width: `${bin.fill}%`, backgroundColor: color }} />
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex-[2] flex items-center">
-                    <span className="text-[13px] font-medium" style={{ color: getAmmoniaColor(bin.ammonia) }}>
-                      {bin.ammonia} ppm
-                    </span>
-                  </div>
-                  <div className="flex-[2] flex items-center">
-                    <span className="text-xs text-on-surface opacity-50">{t(bin.lastUpdate)}</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      {/* Desktop: table */}
+      <div className="hidden overflow-hidden rounded-xl border border-outline bg-surface md:block">
+        <table className="w-full border-collapse text-left">
+          <thead className="table-head">
+            <tr>
+              <th scope="col" className="px-5 py-3 font-semibold">{t("TÊN THÙNG")}</th>
+              <th scope="col" className="px-5 py-3 font-semibold">{t("ĐỊA ĐIỂM")}</th>
+              <th scope="col" className="px-5 py-3 font-semibold">{t("TRẠNG THÁI")}</th>
+              <th scope="col" className="px-5 py-3 font-semibold">{t("MỨC ĐẦY")}</th>
+              <th scope="col" className="px-5 py-3 font-semibold">{t("CHỈ SỐ KHÍ")}</th>
+              <th scope="col" className="px-5 py-3 font-semibold">{t("CẬP NHẬT")}</th>
+              <th scope="col" className="w-10 px-3 py-3"><span className="sr-only">{t("Mở")}</span></th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-outline border-t border-outline">
+            {bins.length === 0 ? (
+              <tr><td colSpan={7} className="px-5 py-10 text-center text-sm text-muted" role="status">{emptyMessage}</td></tr>
+            ) : bins.map(bin => (
+              <tr
+                key={bin.id}
+                className="cursor-pointer transition-colors hover:bg-surface-highest/60"
+                onClick={() => onNavigateToControl?.(bin.id)}
+              >
+                <td className="px-5 py-3.5 font-semibold whitespace-nowrap text-on-surface">{bin.name}</td>
+                <td className="max-w-[260px] truncate px-5 py-3.5 text-[13px] text-muted">{bin.location || '—'}</td>
+                <td className="px-5 py-3.5"><StatusBadge status={bin.status} /></td>
+                <td className="px-5 py-3.5"><FillBar bin={bin} /></td>
+                <td className={`num px-5 py-3.5 text-[13px] font-medium ${ammoniaClass(bin.ammonia)}`}>{bin.gasText ?? `${bin.ammonia} ppm`}</td>
+                <td className="px-5 py-3.5 text-[13px] text-subtle">{t(bin.lastUpdate)}</td>
+                <td className="px-3 py-3.5 text-subtle"><ChevronRight size={16} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

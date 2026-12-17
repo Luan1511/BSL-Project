@@ -123,6 +123,7 @@
   "Nhật ký nuôi": "Rearing journal",
   "Về Trạm Điều Khiển": "Back to Control Station",
   "Lứa đang nuôi": "Current batch",
+  "Các lứa đã kết thúc": "Completed batches",
   "Chưa có lứa đang nuôi.": "No active batch.",
   "Đang tải nhật ký…": "Loading the journal…",
   "← Tất cả lứa đã kết thúc": "← All completed batches",
@@ -247,6 +248,10 @@
   "Mức đầy": "Fill level",
   "Amonia": "Ammonia",
   "Lịch Thu Gom Sắp Tới": "Upcoming Collections",
+  "Thùng Theo Mức Đầy": "Bins by Fill Level",
+  "CHỈ SỐ KHÍ": "GAS READINGS",
+  "Cập nhật": "Updated",
+  "Chưa có dữ liệu": "No data yet",
   "Chưa có dữ liệu lịch thu gom": "No collection schedule yet",
   "Ưu tiên 1 - Hôm nay": "Priority 1 - Today",
   "Ưu tiên 2 - Hôm nay": "Priority 2 - Today",
@@ -444,5 +449,12 @@
   "Cảnh báo: Thùng nuôi {device} đã đạt ngưỡng rác đầy!": "Alert: bin {device} has reached the full threshold.",
   "Kiểm tra mức rác {device}: Chưa đầy (Tỉ lệ băng keo: {visibility})": "Fill check for bin {device}: not full (marker visibility: {visibility}).",
   "Adapter 12V DC 2,5A, jack 5.5": "12 V DC, 2.5 A adapter with 5.5 mm connector",
-  "Website Dashboard": "Web dashboard"
+  "Website Dashboard": "Web dashboard",
+  "Giám sát": "Monitoring",
+  "Hợp tác xã": "Cooperative",
+  "Điều hướng": "Navigation",
+  "Hiện mật khẩu": "Show password",
+  "Ẩn mật khẩu": "Hide password",
+  "TRẠNG THÁI": "STATUS",
+  "Mở": "Open"
 }

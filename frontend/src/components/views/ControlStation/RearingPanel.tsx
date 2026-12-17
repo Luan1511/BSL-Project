@@ -70,33 +70,33 @@ export default function RearingPanel({ deviceId, onHistory, onJournal }: {
   }
 
   return (
-    <section className="card space-y-4 p-4 text-on-surface">
+    <section className="card flex h-full flex-col gap-4 text-on-surface">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-lg font-semibold">{t("Lứa đang nuôi")}</h3>
+        <h2 className="text-base font-semibold">{t("Lứa đang nuôi")}</h2>
         <button type="button" className={journalButton} onClick={() => onHistory()}>{t("Lịch sử nuôi")}</button>
       </div>
-      {error && <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-600">
+      {error && <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-status-critical">
         {t(error)}<button type="button" className={journalButton} onClick={() => setRevision(previous => previous + 1)}>{t("Tải lại")}</button>
       </div>}
-      {current === undefined && !error && <p role="status">{t("Đang tải lứa nuôi…")}</p>}
-      {current === null && !canOperate && <p className="text-sm opacity-70">{t("Chưa có lứa đang nuôi.")}</p>}
+      {current === undefined && !error && <p role="status" className="text-sm text-subtle">{t("Đang tải lứa nuôi…")}</p>}
+      {current === null && !canOperate && <p className="text-sm text-muted">{t("Chưa có lứa đang nuôi.")}</p>}
       {current === null && canOperate && (
-        <form onSubmit={start} className="grid gap-3 sm:grid-cols-2">
-          <label>{t("Khối lượng sâu ban đầu (kg)")}<input type="number" required min="0.001" step="0.001" value={weight} onChange={e => setWeight(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-outline bg-surface-highest p-2" />
+        <form onSubmit={start} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+          <label className="flex flex-col gap-1.5 text-[13px] font-medium">{t("Khối lượng sâu ban đầu (kg)")}<input type="number" required min="0.001" step="0.001" value={weight} onChange={e => setWeight(e.target.value)}
+              className="input font-normal" />
           </label>
-          <label>{t("Tuổi sâu sau nở (ngày)")}<input type="number" required min="0" max="41" step="0.1" value={age} onChange={e => setAge(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-outline bg-surface-highest p-2" />
+          <label className="flex flex-col gap-1.5 text-[13px] font-medium">{t("Tuổi sâu sau nở (ngày)")}<input type="number" required min="0" max="41" step="0.1" value={age} onChange={e => setAge(e.target.value)}
+              className="input font-normal" />
           </label>
-          <div className="sm:col-span-2">
-            <button disabled={busy} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{t("Bắt đầu lứa")}</button>
+          <div className="sm:col-span-2 lg:col-span-1 xl:col-span-2">
+            <button disabled={busy} className="btn btn-primary">{t("Bắt đầu lứa")}</button>
           </div>
         </form>
       )}
       {current && <>
         <div>
-          <h4 className="text-base font-semibold">{t('Lứa số {number}', { number: current.batch_number })}</h4>
-          <p className="text-sm opacity-70">
+          <h3 className="text-[22px] font-semibold tracking-tight">{t('Lứa số {number}', { number: current.batch_number })}</h3>
+          <p className="mt-1 text-sm text-muted">
             {current.initial_larvae_kg == null ? t('Chưa ghi khối lượng ban đầu') : t('Nạp {weight}', { weight: kg(current.initial_larvae_kg, locale) })} · {t('{age} ngày tuổi lúc nạp', { age: formatNumber(current.age_at_loading_days, locale) })}
           </p>
         </div>
@@ -105,7 +105,7 @@ export default function RearingPanel({ deviceId, onHistory, onJournal }: {
           {canOperate && !confirm && <button type="button" className={journalButton} onClick={() => setConfirm(true)}>{t("Kết thúc lứa")}</button>}
         </div>
         {canOperate && confirm && (
-          <div role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-outline p-3 text-sm">
+          <div role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-status-warning/30 bg-status-warning/5 p-3 text-sm">
             <span>{t('Đưa Lứa số {number} và toàn bộ nhật ký vào Lịch sử nuôi?', { number: current.batch_number })}</span>
             <button disabled={busy} className={journalButton} onClick={close}>{t("Xác nhận kết thúc")}</button>
             <button disabled={busy} className={journalButton} onClick={() => setConfirm(false)}>{t("Hủy")}</button>

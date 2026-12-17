@@ -104,16 +104,16 @@ export default function Home() {
   }, [activeView]);
 
   if (!isAuthenticated) {
-    return <div className="min-h-screen bg-slate-950 flex items-center justify-center text-white">{t("Đang tải...")}</div>;
+    return <div className="min-h-screen bg-bg flex items-center justify-center text-sm text-muted">{t("Đang tải...")}</div>;
   }
 
   const waitForBins = (content: () => React.ReactNode) => {
     if (!binsLoaded) {
-      return <div className="py-20 text-center text-sm text-on-surface opacity-50">{t("Đang tải dữ liệu thiết bị...")}</div>;
+      return <div className="py-20 text-center text-sm text-subtle">{t("Đang tải dữ liệu thiết bị...")}</div>;
     }
     if (binsError) return <div className="card flex flex-wrap items-center gap-3 text-sm" role="alert">
       {t(binsError)}
-      <button className="rounded-lg border border-outline px-3 py-2" onClick={refreshData}>{t("Tải lại")}</button>
+      <button className="btn btn-secondary" onClick={refreshData}>{t("Tải lại")}</button>
     </div>;
     return content();
   };
@@ -122,29 +122,29 @@ export default function Home() {
     switch (activeView) {
       case 0:
         return (
-          <div className="p-4 md:p-6 w-full max-w-[1200px] mx-auto">
+          <div className="w-full max-w-[1240px] mx-auto px-4 py-5 md:px-8 md:py-7">
             <StatusOverview bins={bins} onNavigateToControl={openControl} />
           </div>
         );
       case 1:
         return (
-          <div className="p-4 md:p-6 w-full h-[calc(100vh-70px)]">
+          <div className="isolate w-full h-[calc(100vh-64px)] p-4 md:p-6">
             <SmartMap bins={bins} isAdmin={isAdmin} refreshData={refreshData} onNavigateToControl={openControl} />
           </div>
         );
       case 2:
         return (
-          <div className="p-4 md:p-6 w-full max-w-[1200px] mx-auto">
-            <FleetList bins={bins} onNavigateToControl={openControl} />
+          <div className="w-full max-w-[1240px] mx-auto px-4 py-5 md:px-8 md:py-7">
+            {waitForBins(() => <FleetList bins={bins} isAdmin={isAdmin} onNavigateToControl={openControl} />)}
           </div>
         );
       case CONTROL_VIEW:
         return (
-          <div className="p-4 md:p-6 w-full max-w-[1200px] mx-auto">
+          <div className="w-full max-w-[1240px] mx-auto px-4 py-5 md:px-8 md:py-7">
             {waitForBins(() => viewParam && !bins.some(bin => bin.id === viewParam) ? (
-              <div className="card text-sm text-on-surface opacity-70" role="status">{t("Không tìm thấy thùng trong danh sách bạn được phép xem.")}</div>
+              <div className="card text-sm text-muted" role="status">{t("Không tìm thấy thùng trong danh sách bạn được phép xem.")}</div>
             ) : bins.length === 0 ? (
-              <div className="card text-sm text-on-surface opacity-60 text-center">{isAdmin ? t('Chưa có thiết bị nào.') : t('Bạn chưa được cấp quyền trên thùng nào.')}</div>
+              <div className="card text-sm text-muted text-center">{isAdmin ? t('Chưa có thiết bị nào.') : t('Bạn chưa được cấp quyền trên thùng nào.')}</div>
             ) : (
               <ControlStation
                 // remount when the bin comes from the URL (Back/Forward, links from other views)
@@ -161,7 +161,7 @@ export default function Home() {
         );
       case WARRANTY_VIEW:
         return (
-          <div className="p-4 md:p-6 w-full max-w-[1200px] mx-auto">
+          <div className="w-full max-w-[1240px] mx-auto px-4 py-5 md:px-8 md:py-7">
             {waitForBins(() => (
               <WarrantyCenter bins={bins} tab={viewParam} onTabChange={(tab: WarrantyTab) => navigate(WARRANTY_VIEW, tab, true)} />
             ))}
@@ -169,19 +169,19 @@ export default function Home() {
         );
       case 5:
         return (
-          <div className="p-4 md:p-6 w-full max-w-[1200px] mx-auto">
+          <div className="w-full max-w-[1240px] mx-auto px-4 py-5 md:px-8 md:py-7">
             {waitForBins(() => <CarbonCredits bins={bins} />)}
           </div>
         );
       case ACCOUNT_VIEW:
         return (
-          <div className="p-4 md:p-6 w-full max-w-[1200px] mx-auto">
+          <div className="w-full max-w-[1240px] mx-auto px-4 py-5 md:px-8 md:py-7">
             <AccountManager isAdmin={isAdmin} bins={bins} />
           </div>
         );
       case REARING_HISTORY_VIEW:
       case REARING_JOURNAL_VIEW:
-        return <div className="mx-auto w-full max-w-[1200px] p-4 md:p-6">
+        return <div className="w-full max-w-[1240px] mx-auto px-4 py-5 md:px-8 md:py-7">
           {waitForBins(() => {
             const [requestedDevice, batchId] = (viewParam ?? '').split('/');
             const bin = requestedDevice ? bins.find(item => item.id === requestedDevice) : bins[0];
@@ -197,11 +197,11 @@ export default function Home() {
   };
 
   return (
-    <div className="flex h-screen w-full overflow-hidden">
+    <div className="flex h-screen w-full overflow-hidden bg-bg">
       {/* Mobile Sidebar Overlay */}
       {isSidebarOpen && (
         <div
-          className="fixed inset-0 bg-black/20 backdrop-blur-sm z-20 md:hidden transition-all"
+          className="fixed inset-0 bg-on-surface/25 backdrop-blur-[2px] z-20 md:hidden transition-all"
           onClick={() => setSidebarOpen(false)}
         />
       )}
