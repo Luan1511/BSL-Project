@@ -138,6 +138,31 @@ export default function ControlStation({ initialBinId, bins, isAdmin, onSelectBi
         )}
       </div>
 
+      {/* Relay Controls */}
+      {isAdmin && (
+        <section className="flex flex-col gap-3">
+          <h2 className="eyebrow">{t("ĐIỀU KHIỂN RELAY")}</h2>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <RelayControl
+              icon={Fan}
+              title={t("Quạt thông gió")} subtitle={t("Relay CH1 — Bật/tắt quạt")}
+              isOn={ch1} onChange={(val: boolean) => handleCommand(val ? 'fan_on' : 'fan_off', val, setCh1)}
+            />
+            <RelayControl
+              icon={Droplet}
+              title={t("Phun vi sinh")} subtitle={t("Relay CH3 — Bật/tắt bơm phun")}
+              isOn={ch3} onChange={(val: boolean) => handleCommand(val ? 'pump_on' : 'pump_off', val, setCh3)}
+            />
+            <RelayControl
+              icon={Zap}
+              title={t("Reset Hệ Thống")} subtitle={t('Khởi động lại ESP32')}
+              isOn={resetEsp} onChange={(val: boolean) => handleCommand('reset', val, setResetEsp)}
+              isPulse
+            />
+          </div>
+        </section>
+      )}
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
         {/* Latest camera photo */}
         <div className="overflow-hidden rounded-xl border border-outline bg-surface lg:col-span-3">
@@ -175,32 +200,6 @@ export default function ControlStation({ initialBinId, bins, isAdmin, onSelectBi
       <TelemetryChart key={`chart-${currentBin.id}`} deviceId={currentBin.id} onLatest={onLatest} />
 
       <PhotoArchive key={`photos-${currentBin.id}`} deviceId={currentBin.id} />
-
-      {/* Relay Controls */}
-      {isAdmin && (
-        <section className="flex flex-col gap-3">
-          <h2 className="eyebrow">{t("ĐIỀU KHIỂN RELAY")}</h2>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <RelayControl
-              icon={Fan}
-              title={t("Quạt thông gió")} subtitle={t("Relay CH1 — Bật/tắt quạt")}
-              isOn={ch1} onChange={(val: boolean) => handleCommand(val ? 'fan_on' : 'fan_off', val, setCh1)}
-            />
-            <RelayControl
-              icon={Droplet}
-              title={t("Phun vi sinh")} subtitle={t("Relay CH3 — Bật/tắt bơm phun")}
-              isOn={ch3} onChange={(val: boolean) => handleCommand(val ? 'pump_on' : 'pump_off', val, setCh3)}
-            />
-            <RelayControl
-              icon={Zap}
-              title={t("Reset Hệ Thống")} subtitle={t('Khởi động lại ESP32')}
-              isOn={resetEsp} onChange={(val: boolean) => handleCommand('reset', val, setResetEsp)}
-              isPulse
-            />
-          </div>
-        </section>
-      )}
-
     </div>
   );
 }

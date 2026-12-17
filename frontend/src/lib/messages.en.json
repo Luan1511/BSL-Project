@@ -456,5 +456,19 @@
   "Hiện mật khẩu": "Show password",
   "Ẩn mật khẩu": "Hide password",
   "TRẠNG THÁI": "STATUS",
-  "Mở": "Open"
+  "Mở": "Open",
+  "Phóng to mô hình 3D": "Expand 3D model",
+  "Kéo để xoay mô hình": "Drag to rotate",
+  "Đóng": "Close",
+  "Chế độ xem": "View mode",
+  "Lắp ráp": "Assembled",
+  "Tách rời": "Exploded",
+  "Bộ phận": "Parts",
+  "Nắp": "Lid",
+  "Khay & bộ phận bên trong": "Tray & internal parts",
+  "Khung nhôm định hình": "Aluminium frame",
+  "Bản lề & phụ kiện": "Hinges & fittings",
+  "Chân đế": "Base",
+  "Tấm vỏ & cửa": "Panels & doors",
+  "Kéo để xoay, cuộn để phóng to": "Drag to rotate, scroll to zoom"
 }

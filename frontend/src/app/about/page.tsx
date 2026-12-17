@@ -1,9 +1,108 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, BadgeCheck, Cpu, Leaf, Mail, MapPin, Phone, Recycle, Sprout, Wind } from 'lucide-react';
+import dynamic from 'next/dynamic';
+import { useEffect, useState } from 'react';
+import { ArrowRight, Maximize2, Move3d, X, BadgeCheck, Cpu, Leaf, Mail, MapPin, Phone, Recycle, Sprout, Wind } from 'lucide-react';
 import { Cooperative, Product, UsageNotes, WarrantyPolicy } from '@/data/cooperative';
 import { LanguageSwitch, useLanguage } from '@/components/common/Language';
+import { MODEL_GROUPS } from '@/components/common/modelGroups';
+import { loadBinModel } from '@/components/common/modelAsset';
+
+const MODEL_POSTER = '/about/bsf-machine-render.png';
+const ModelViewer = dynamic(() => import('@/components/common/ModelViewer'), {
+  ssr: false,
+  loading: () => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={MODEL_POSTER} alt="" className="h-full w-full object-contain" />
+  ),
+});
+
+function MachineModel({ alt }: { alt: string }) {
+  const { t } = useLanguage();
+  const [expanded, setExpanded] = useState(false);
+  const [exploded, setExploded] = useState(false);
+  const [hidden, setHidden] = useState<Set<string>>(() => new Set());
+
+  useEffect(() => {
+    if (!expanded) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setExpanded(false); };
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = overflow;
+    };
+  }, [expanded]);
+
+  const toggleGroup = (id: string) => setHidden((prev) => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+
+  const viewSwitch = (
+    <div className="inline-flex h-9 items-center rounded-lg bg-surface-highest/80 p-0.5 text-[13px] font-medium" role="group" aria-label={t('Chế độ xem')}>
+      {[{ value: false, label: t('Lắp ráp') }, { value: true, label: t('Tách rời') }].map((option) => (
+        <button key={option.label} type="button" aria-pressed={exploded === option.value} onClick={() => setExploded(option.value)}
+          className={`h-8 rounded-md px-3 transition-colors ${exploded === option.value ? 'bg-surface text-on-surface shadow-sm' : 'text-muted hover:text-on-surface'}`}>
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+
+  return (
+    <>
+      <div className="card relative !p-0 overflow-hidden">
+        {expanded
+          ? <div className="h-[340px] w-full md:h-[380px]" />
+          : <ModelViewer load={loadBinModel} poster={MODEL_POSTER} alt={alt} className="h-[340px] w-full md:h-[380px]" exploded={exploded} />}
+        <div className="absolute left-3 top-3">{viewSwitch}</div>
+        <button type="button" className="icon-btn absolute right-3 top-3 border border-outline bg-surface/90" onClick={() => setExpanded(true)}
+          aria-label={t('Phóng to mô hình 3D')} title={t('Phóng to mô hình 3D')}>
+          <Maximize2 size={16} />
+        </button>
+        <span className="pointer-events-none absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-surface/90 px-2.5 py-1 text-[11px] font-medium text-muted">
+          <Move3d size={13} /> {t('Kéo để xoay mô hình')}
+        </span>
+      </div>
+
+      {expanded && (
+        <div role="dialog" aria-modal="true" aria-label={alt} className="fixed inset-0 z-[2000] flex flex-col bg-bg">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline bg-surface px-4 py-3 md:px-6">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-on-surface">{alt}</p>
+              <p className="text-xs text-muted">{t('Kéo để xoay, cuộn để phóng to')}</p>
+            </div>
+            <div className="flex items-center gap-2">
+              {viewSwitch}
+              <button type="button" className="icon-btn" onClick={() => setExpanded(false)} aria-label={t('Đóng')} autoFocus>
+                <X size={18} />
+              </button>
+            </div>
+          </div>
+          <div className="relative min-h-0 flex-1">
+            <ModelViewer load={loadBinModel} poster={MODEL_POSTER} alt={alt} className="h-full w-full" turnSeconds={80} exploded={exploded} hiddenGroups={hidden} />
+            <div className="absolute bottom-4 left-4 right-4 flex flex-wrap gap-2 md:right-auto md:max-w-[560px]" role="group" aria-label={t('Bộ phận')}>
+              {MODEL_GROUPS.map((group) => {
+                const shown = !hidden.has(group.id);
+                return (
+                  <button key={group.id} type="button" aria-pressed={shown} onClick={() => toggleGroup(group.id)}
+                    className={`inline-flex h-8 items-center gap-2 rounded-full border px-3 text-xs font-medium transition-colors ${shown ? 'border-outline bg-surface text-on-surface' : 'border-dashed border-outline-strong bg-surface/60 text-subtle'}`}>
+                    <span className="h-2.5 w-2.5 rounded-full border border-black/10" style={{ background: shown ? group.color : 'transparent' }} />
+                    {t(group.label)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
 
 const PILLARS = [
   { icon: Recycle, title: 'Xử lý tại nguồn', text: 'Rác hữu cơ được chuyển hóa ngay nơi phát sinh, giảm khối lượng phải thu gom và chôn lấp.' },
@@ -58,9 +157,7 @@ export default function AboutPage() {
               <a href="#san-pham" className="px-5 py-2.5 rounded-lg border border-outline bg-surface text-sm font-semibold hover:bg-surface-highest">{t("Xem sản phẩm")}</a>
             </div>
           </div>
-          <div className="card !p-4 flex items-center justify-center">
-            <img src="/about/bsf-machine-render.png" alt={t(Product.name)} className="w-full max-w-[420px] h-auto" />
-          </div>
+          <MachineModel alt={t(Product.name)} />
         </section>
 
         {/* Pillars */}
