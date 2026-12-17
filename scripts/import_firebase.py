@@ -12,6 +12,11 @@ from the web) are treated as already imported and are not brought back.
 
 --watch-seconds N keeps running and re-syncs every N seconds.
 
+Every newly imported photo also goes through the backend's fill-level check
+(app.ai.waste_level, black tape visibility), like an API upload does, and the
+result is stored as an alert that /devices/<id>/waste-status reads. Photos
+already in the DB are not re-checked. --no-waste-check turns this off.
+
 Only needs the backend image (asyncpg + minio) and the compose network:
   docker compose run --rm --no-deps -T -v "$PWD/scripts:/scripts:ro" \
       backend python /scripts/import_firebase.py --dry-run
@@ -32,7 +37,17 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 import asyncpg
+import sys
 from minio import Minio
+
+sys.path.insert(0, os.getenv("BSL_APP_PATH", "/app"))  # backend code inside the backend image
+try:
+    import cv2
+    import numpy as np
+    from app.ai.waste_level import check_waste_level
+except ImportError as exc:  # running outside the backend image
+    check_waste_level = None
+    WASTE_IMPORT_ERROR = exc
 
 DEFAULT_DATABASES = [
     "bsf-project-9eea6-default-rtdb.asia-southeast1.firebasedatabase.app",
@@ -184,7 +199,42 @@ async def import_images(conn, minio: Minio, db: str, code: str, dev_id: uuid.UUI
                 )
                 stats["images_inserted"] += 1
                 stats["image_bytes"] += len(data)
+                if args.waste_check:
+                    await check_fill_level(conn, dev_id, ids[key], data, time, stats)
             print(f"    {code}: {min(start + len(chunk), len(todo))}/{len(todo)} images processed", flush=True)
+
+
+async def check_fill_level(conn, dev_id: uuid.UUID, image_id: uuid.UUID, data: bytes,
+                           time: datetime, stats: Counter) -> None:
+    """Same record WasteLevelService writes for an uploaded photo (MQTT event skipped:
+    nothing subscribes to it). One alert per photo, id derived from the photo."""
+    try:
+        img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+        result = await asyncio.to_thread(check_waste_level, img)
+    except Exception as exc:
+        stats["waste_check_failed"] += 1
+        print(f"    waste check failed for {image_id}: {exc!r}", flush=True)
+        return
+    is_full, percent = bool(result["is_full"]), result["visibility_percent"]
+    code = await conn.fetchval("SELECT device_id FROM devices WHERE id = $1", dev_id)
+    message = (f"Cảnh báo: Thùng nuôi {code} đã đạt ngưỡng rác đầy!" if is_full
+               else f"Kiểm tra mức rác {code}: Chưa đầy (Tỉ lệ băng keo: {percent})")
+    meta = {"image_id": str(image_id), "visibility_ratio": result["visibility_ratio"],
+            "visibility_percent": percent, "is_full": is_full, "source": "firebase-sync"}
+    alert_id = uuid.uuid5(uuid.NAMESPACE_URL, f"waste-check://{image_id}")
+    try:  # alerts has no unique key on id alone, so check instead of ON CONFLICT
+        if await conn.fetchval("SELECT 1 FROM alerts WHERE id = $1", alert_id):
+            return
+        await conn.execute(
+            "INSERT INTO alerts (id, device_id, severity, message, metadata, created_at) "
+            "VALUES ($1, $2, $3, $4, $5::jsonb, $6)",
+            alert_id, dev_id, "warning" if is_full else "info", message, json.dumps(meta), time,
+        )
+    except Exception as exc:  # never lose the rest of the sync pass over one check
+        stats["waste_check_failed"] += 1
+        print(f"    waste check not saved for {image_id}: {exc!r}", flush=True)
+        return
+    stats["waste_full" if is_full else "waste_ok"] += 1
 
 
 async def main() -> None:
@@ -194,7 +244,12 @@ async def main() -> None:
     parser.add_argument("--include-hidden", action="store_true", help="also import images marked isHidden")
     parser.add_argument("--workers", type=int, default=8, help="parallel Firebase downloads")
     parser.add_argument("--watch-seconds", type=int, default=0, help="keep running and re-sync every N seconds")
+    parser.add_argument("--no-waste-check", dest="waste_check", action="store_false",
+                        help="do not run the fill-level check on newly imported photos")
     args = parser.parse_args()
+    if args.waste_check and check_waste_level is None:
+        print(f"fill-level check disabled, backend code not importable: {WASTE_IMPORT_ERROR!r}", flush=True)
+        args.waste_check = False
     if args.watch_seconds <= 0:
         await sync_once(args)
         return

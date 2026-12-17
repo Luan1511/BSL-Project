@@ -114,8 +114,14 @@ class Sensors:
         return round(self.nh3, 3), round(self.ch4, 3)
 
 
-def tray_jpeg(node: str, kg: float, seed: int) -> bytes:
-    """A top-down 'larvae tray' picture, clearly labelled MOCK."""
+# Black tape line the fill-level check looks at (app.ai.waste_level DEFAULT_BBOX,
+# 1024x768 reference), scaled to the mock frame.
+TAPE_REF = (215, 685, 690, 745)
+
+
+def tray_jpeg(node: str, kg: float, seed: int, cover: float = 0.0) -> bytes:
+    """A top-down 'larvae tray' picture, clearly labelled MOCK. The black tape
+    line is hidden under substrate from the left by `cover` (0 = empty, 1 = full)."""
     rng = np.random.default_rng(seed)
     h, w = 480, 640
     img = np.full((h, w, 3), (38, 62, 92), np.uint8)  # BGR: dark substrate
@@ -126,9 +132,13 @@ def tray_jpeg(node: str, kg: float, seed: int) -> bytes:
         axes = (int(rng.integers(7, 13)), int(rng.integers(3, 5)))
         tone = int(rng.integers(170, 225))
         cv2.ellipse(img, (cx, cy), axes, float(rng.integers(0, 180)), 0, 360, (tone - 60, tone - 10, tone), -1)
+    x1, y1, x2, y2 = (int(v * f) for v, f in zip(TAPE_REF, (w / 1024, h / 768, w / 1024, h / 768)))
+    visible_from = x1 + int((x2 - x1) * min(max(cover, 0.0), 1.0))
+    if visible_from < x2:
+        cv2.rectangle(img, (visible_from, y1), (x2, y2), (12, 12, 12), -1)
     cv2.rectangle(img, (0, 0), (w, 34), (20, 20, 20), -1)
     stamp = datetime.now(LOCAL_TZ).strftime("%d/%m/%Y %H:%M:%S")
-    cv2.putText(img, f"MOCK {node}  {stamp}", (10, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.65, (255, 255, 255), 2)
+    cv2.putText(img, f"MOCK {node}  {stamp}  tape covered {cover:.0%}", (10, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
     ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 80])
     assert ok
     return buf.tobytes()
@@ -147,6 +157,14 @@ class Node:
         self.fan_on_ppm, self.fan_off_ppm = fan_on_ppm, fan_off_ppm
         self.fan_auto = False  # True while the fan is on because of the methane rule
         self.ch4 = 0.0
+        self.t0 = time.time()
+        self.fill_cycle = 3 * 3600.0
+
+    def tape_cover(self) -> float:
+        """Waste level over the tape: rises through each cycle, then the bin is emptied."""
+        if self.fill_cycle <= 0:
+            return 0.0
+        return min(1.0, ((time.time() - self.t0) % self.fill_cycle) / self.fill_cycle * 1.15)
 
     @property
     def alert(self) -> bool:
@@ -210,13 +228,14 @@ class Node:
 
     def capture(self) -> bool:
         kg, _ = self.s.weight()
-        jpeg = tray_jpeg(self.node, max(kg, 0), seed=int(time.time()))
+        cover = self.tape_cover()
+        jpeg = tray_jpeg(self.node, max(kg, 0), seed=int(time.time()), cover=cover)
         b64 = base64.b64encode(jpeg).decode()
         self.fb.patch(f"{self.root}/current_bin_status/camera", {
             "latest_jpeg": "base64," + b64, "meta": {"format": "jpeg", "size": len(jpeg)}})
         key = self.fb.push(f"camera_history/{self.node}",
                            {"image": "blob,base64," + b64, "timestamp": int(time.time() * 1000), "mock": True})
-        self.log(f"capture {key}: {len(jpeg)} bytes")
+        self.log(f"capture {key}: {len(jpeg)} bytes, tape covered {cover:.0%}")
         return True
 
     def ack(self, command: str, success: bool, **extra):
@@ -271,6 +290,7 @@ def main():
     p.add_argument("--ch4-event-minutes", type=float, default=15, help="methane build-up every N minutes, 0 = never")
     p.add_argument("--ch4-event-seconds", type=float, default=240, help="how long each build-up lasts")
     p.add_argument("--first-event-seconds", type=float, default=60)
+    p.add_argument("--fill-cycle-hours", type=float, default=3, help="tape goes from visible to covered over this, then resets")
     p.add_argument("--purge", action="store_true", help="delete mock history/camera entries and exit")
     args = p.parse_args()
 
@@ -284,6 +304,7 @@ def main():
     sensors = Sensors(args.start_kg, args.growth_kg_per_day,
                       args.ch4_event_minutes * 60, args.ch4_event_seconds, args.first_event_seconds)
     node = Node(fb, args.node, sensors, args.fan_on_ppm, args.fan_off_ppm)
+    node.fill_cycle = args.fill_cycle_hours * 3600
     print(f"mock ESP32 {args.node} -> {args.db}", flush=True)
 
     last = dict.fromkeys(("status", "history", "camera", "command"), -1e9)
