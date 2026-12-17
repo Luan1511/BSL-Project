@@ -2,12 +2,15 @@
 
 Copies, keeping the original Firebase timestamps:
   camera_history/<device>/<push-id>                       -> MinIO bsl-images + images rows
-  devices/<device>/current_bin_status/gas_sensor/history  -> telemetry (nh3 / metrics.ch4_ppm)
+  devices/<device>/current_bin_status/gas_sensor/history  -> telemetry (nh3, weight_kg/weight_raw, metrics.ch4_ppm)
   devices/<device>/location                               -> devices.lat / devices.long
 
 Devices missing from the web DB (e.g. BSFL_BIN_03, BSFL_BIN_04) are created.
 Idempotent: row ids are derived from the Firebase path, so re-running only
-imports what is not there yet.
+imports what is not there yet. Images moved to the images_archive table (hidden
+from the web) are treated as already imported and are not brought back.
+
+--watch-seconds N keeps running and re-syncs every N seconds.
 
 Only needs the backend image (asyncpg + minio) and the compose network:
   docker compose run --rm --no-deps -T -v "$PWD/scripts:/scripts:ro" \
@@ -120,14 +123,16 @@ async def import_gas_history(conn, db: str, code: str, dev_id: uuid.UUID, dry_ru
             stats["telemetry_invalid"] += 1
             continue
         nh3 = metrics.pop("nh3_ppm", None)
+        weight, raw_weight = metrics.pop("weight_kg", None), metrics.pop("weight_raw", None)
         metrics["source"] = f"firebase:{db.split('-default-rtdb')[0]}"
-        rows.append((stable_id(db, path, key), time, dev_id, nh3, json.dumps(metrics)))
+        rows.append((stable_id(db, path, key), time, dev_id, nh3, weight, raw_weight, json.dumps(metrics)))
     if dry_run:
         stats["telemetry_found"] += len(rows)
         return
     before = await conn.fetchval("SELECT count(*) FROM telemetry WHERE device_id = $1", dev_id)
     await conn.executemany(
-        "INSERT INTO telemetry (id, time, device_id, nh3, metrics) VALUES ($1, $2, $3, $4, $5::jsonb) "
+        "INSERT INTO telemetry (id, time, device_id, nh3, weight, raw_weight, metrics) "
+        "VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb) "
         "ON CONFLICT DO NOTHING",
         rows,
     )
@@ -140,7 +145,10 @@ async def import_images(conn, minio: Minio, db: str, code: str, dev_id: uuid.UUI
     path = f"camera_history/{code}"
     keys = sorted(fb_get(db, path, shallow=True) or {})
     ids = {key: stable_id(db, path, key) for key in keys}
-    existing = {r["id"] for r in await conn.fetch("SELECT id FROM images WHERE id = ANY($1::uuid[])", list(ids.values()))}
+    id_list = list(ids.values())
+    existing = {r["id"] for r in await conn.fetch("SELECT id FROM images WHERE id = ANY($1::uuid[])", id_list)}
+    if await conn.fetchval("SELECT to_regclass('images_archive') IS NOT NULL"):
+        existing |= {r["id"] for r in await conn.fetch("SELECT id FROM images_archive WHERE id = ANY($1::uuid[])", id_list)}
     todo = [key for key in keys if ids[key] not in existing]
     stats["images_found"] += len(keys)
     stats["images_skipped_existing"] += len(keys) - len(todo)
@@ -165,7 +173,8 @@ async def import_images(conn, minio: Minio, db: str, code: str, dev_id: uuid.UUI
                 if data is None or time is None:
                     stats["images_invalid"] += 1
                     continue
-                file_name = f"firebase_{time:%Y%m%dT%H%M%S}_{key}.jpg"
+                prefix = "mock" if entry.get("mock") is True else "firebase"  # scripts/mock_esp32.py
+                file_name = f"{prefix}_{time:%Y%m%dT%H%M%S}_{key}.jpg"
                 object_key = f"devices/{dev_id}/{file_name}"
                 minio.put_object(BUCKET, object_key, io.BytesIO(data), len(data), content_type="image/jpeg")
                 await conn.execute(
@@ -184,7 +193,21 @@ async def main() -> None:
     parser.add_argument("--dry-run", action="store_true", help="only count what would be imported")
     parser.add_argument("--include-hidden", action="store_true", help="also import images marked isHidden")
     parser.add_argument("--workers", type=int, default=8, help="parallel Firebase downloads")
+    parser.add_argument("--watch-seconds", type=int, default=0, help="keep running and re-sync every N seconds")
     args = parser.parse_args()
+    if args.watch_seconds <= 0:
+        await sync_once(args)
+        return
+    while True:
+        try:
+            await sync_once(args)
+        except Exception as exc:  # keep the watcher alive through Firebase/network hiccups
+            print(f"sync failed: {exc!r}", flush=True)
+        await asyncio.sleep(args.watch_seconds)
+
+
+async def sync_once(args) -> None:
+    started = datetime.now(timezone.utc)
 
     conn = await asyncpg.connect(
         host=os.getenv("POSTGRES_HOST", "localhost"),
@@ -217,7 +240,8 @@ async def main() -> None:
                 total.update(stats)
     finally:
         await conn.close()
-    print("TOTAL: " + ", ".join(f"{k}={v}" for k, v in sorted(total.items())))
+    took = (datetime.now(timezone.utc) - started).total_seconds()
+    print(f"[{started:%Y-%m-%d %H:%M:%S}Z] TOTAL ({took:.0f}s): " + ", ".join(f"{k}={v}" for k, v in sorted(total.items())), flush=True)
 
 
 if __name__ == "__main__":
