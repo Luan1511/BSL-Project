@@ -9,7 +9,7 @@ import { type Batch, type DailyJournal, type DailyPhoto, rearingApi } from '@/li
 
 import { kg, formatNumber, localDateTime, ReportNumbers, HarvestWindows } from './RearingMetrics';
 
-export const journalButton = 'rounded-lg border border-outline px-3 py-2 text-sm text-on-surface hover:bg-surface-highest disabled:opacity-45';
+export const journalButton = 'btn btn-secondary h-8 px-3 text-[13px]';
 
 function DayPhoto({ deviceId, photo, expanded, onInfo }: { deviceId: string; photo: DailyPhoto; expanded: boolean; onInfo: () => void }) {
   const { t, locale } = useLanguage();
@@ -30,7 +30,7 @@ function DayPhoto({ deviceId, photo, expanded, onInfo }: { deviceId: string; pho
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt={t("Ảnh thùng trong ngày")} className={expanded ? 'max-h-[440px] w-full object-contain' : 'h-full w-full object-cover'} />
-      ) : <span className="grid h-full place-items-center opacity-65">{src === null ? t('Ảnh chưa sẵn sàng') : t('Đang tải ảnh…')}</span>}
+      ) : <span className="grid h-full place-items-center text-muted">{src === null ? t('Ảnh chưa sẵn sàng') : t('Đang tải ảnh…')}</span>}
       <button type="button" className="absolute right-2 top-2 rounded-md bg-black/80 px-2 py-1 text-xs text-white" aria-expanded={expanded} onClick={onInfo}>
         {expanded ? t('Ẩn thông tin') : t('Xem thông tin')}
       </button>
@@ -72,12 +72,12 @@ export function BatchJournal({ deviceId, batch }: { deviceId: string; batch: Bat
   return <section className="space-y-4">
     <div>
       <h4 className="text-base font-semibold">{t('Lứa số {number}', { number: batch.batch_number })}</h4>
-      <p className="text-sm opacity-70">
+      <p className="text-sm text-muted">
         {t('Bắt đầu {time}', { time: localDateTime(batch.loaded_at, locale) })} · {batch.initial_larvae_kg == null ? t('Chưa ghi khối lượng ban đầu') : t('Nạp {weight}', { weight: kg(batch.initial_larvae_kg, locale) })} · {t('{age} ngày tuổi', { age: formatNumber(batch.age_at_loading_days, locale) })}
       </p>
-      {batch.ended_at && <p className="text-sm opacity-70">{t('Kết thúc {time}', { time: localDateTime(batch.ended_at, locale) })}</p>}
+      {batch.ended_at && <p className="text-sm text-muted">{t('Kết thúc {time}', { time: localDateTime(batch.ended_at, locale) })}</p>}
     </div>
-    {error && <p role="alert" className="text-sm text-red-600">{t(error)}</p>}
+    {error && <p role="alert" className="text-sm text-status-critical">{t(error)}</p>}
     <h5 className="font-semibold">{t("Nhật ký từng ngày")}</h5>
     {!visible && !error && <p role="status" className="text-sm">{t("Đang tải nhật ký…")}</p>}
     {visible?.rows.map(row => {
@@ -88,7 +88,7 @@ export function BatchJournal({ deviceId, batch }: { deviceId: string; batch: Bat
           <button className={journalButton} aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : row.day)}>{isOpen ? t('Ẩn chi tiết') : t('Xem số liệu và dự báo')}</button>
         </div>
         {row.photo ? <DayPhoto key={row.photo.id} deviceId={deviceId} photo={row.photo} expanded={isOpen} onInfo={() => setOpen(isOpen ? null : row.day)} />
-          : <p className="text-sm opacity-65">{t("Chưa nhận ảnh trong ngày.")}</p>}
+          : <p className="text-sm text-muted">{t("Chưa nhận ảnh trong ngày.")}</p>}
         {isOpen && <>
           <ReportNumbers report={row} />
           <HarvestWindows report={row} />

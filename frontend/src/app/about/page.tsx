@@ -31,14 +31,14 @@ export default function AboutPage() {
       <header className="sticky top-0 z-10 bg-surface/90 backdrop-blur border-b border-outline">
         <div className="max-w-[1100px] mx-auto px-4 md:px-6 h-16 flex items-center justify-between gap-4">
           <Link href="/about" className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-primary rounded-[10px] flex items-center justify-center">
-              <div className="w-6 h-6 bg-white rounded" />
+            <div className="w-9 h-9 bg-primary text-on-primary rounded-lg flex items-center justify-center">
+              <Sprout size={20} strokeWidth={2.2} />
             </div>
             <span className="font-semibold text-sm hidden sm:block">Smart BSFL</span>
           </Link>
           <div className="flex items-center gap-2">
             <LanguageSwitch />
-            <Link href="/" className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:opacity-90">{t("Vào Dashboard")} <ArrowRight size={16} />
+            <Link href="/" className="btn btn-primary">{t("Vào Dashboard")} <ArrowRight size={16} />
             </Link>
           </div>
         </div>
@@ -48,14 +48,14 @@ export default function AboutPage() {
         {/* Hero */}
         <section className="grid md:grid-cols-[1.1fr_1fr] gap-8 items-center py-12 md:py-16">
           <div className="flex flex-col gap-5">
-            <span className="w-fit px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700">{t("Nông nghiệp xanh · Kinh tế tuần hoàn")}</span>
+            <span className="w-fit px-3 py-1 rounded-full text-xs font-semibold bg-primary-soft text-primary">{t("Nông nghiệp xanh · Kinh tế tuần hoàn")}</span>
             <h1 className="text-3xl md:text-4xl font-bold leading-tight">{t(Cooperative.name)}</h1>
-            <p className="text-base opacity-75 leading-relaxed">
+            <p className="text-base text-muted leading-relaxed">
               {t('HTX phát triển và vận hành hệ thống xử lý rác thải hữu cơ tại nguồn. Thiết bị kết hợp ấu trùng ruồi lính đen (BSF), vi sinh và hệ thống giám sát IoT để xử lý rác hữu cơ từ hộ gia đình, nhà hàng, khách sạn và bếp ăn công nghiệp.')}
             </p>
             <div className="flex flex-wrap gap-3">
-              <a href="#lien-he" className="px-5 py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:opacity-90">{t("Liên hệ hợp tác")}</a>
-              <a href="#san-pham" className="px-5 py-2.5 rounded-lg border border-outline bg-surface text-sm font-semibold hover:bg-black/5">{t("Xem sản phẩm")}</a>
+              <a href="#lien-he" className="btn btn-primary h-10 px-5">{t("Liên hệ hợp tác")}</a>
+              <a href="#san-pham" className="px-5 py-2.5 rounded-lg border border-outline bg-surface text-sm font-semibold hover:bg-surface-highest">{t("Xem sản phẩm")}</a>
             </div>
           </div>
           <div className="card !p-4 flex items-center justify-center">
@@ -67,9 +67,9 @@ export default function AboutPage() {
         <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 pb-12">
           {PILLARS.map(({ icon: Icon, title, text }) => (
             <div key={title} className="card flex flex-col gap-3">
-              <div className="w-11 h-11 rounded-xl flex items-center justify-center bg-emerald-500/10 text-emerald-700"><Icon size={22} /></div>
+              <div className="w-11 h-11 rounded-xl flex items-center justify-center bg-primary-soft text-primary"><Icon size={22} /></div>
               <h3 className="font-semibold">{t(title)}</h3>
-              <p className="text-sm opacity-70 leading-relaxed">{t(text)}</p>
+              <p className="text-sm text-muted leading-relaxed">{t(text)}</p>
             </div>
           ))}
         </section>
@@ -77,7 +77,7 @@ export default function AboutPage() {
         {/* Product */}
         <section id="san-pham" className="py-12 border-t border-outline scroll-mt-20">
           <h2 className="text-2xl font-bold mb-2">{t(Product.name)}</h2>
-          <p className="opacity-70 mb-8">{t("Thiết bị đặt tại nơi phát sinh rác, vận hành tự động và kết nối Wi-Fi về Web Dashboard.")}</p>
+          <p className="text-muted mb-8">{t("Thiết bị đặt tại nơi phát sinh rác, vận hành tự động và kết nối Wi-Fi về Web Dashboard.")}</p>
           <div className="grid lg:grid-cols-2 gap-6">
             <div className="grid sm:grid-cols-2 gap-4">
               {Product.features.map((f) => (
@@ -85,7 +85,7 @@ export default function AboutPage() {
                   <h3 className="font-semibold text-sm">{t(f.title)}</h3>
                   <ul className="flex flex-col gap-1.5">
                     {f.points.map((p) => (
-                      <li key={p} className="flex gap-2 text-sm opacity-80"><BadgeCheck size={15} className="text-emerald-600 flex-shrink-0 mt-0.5" />{t(p)}</li>
+                      <li key={p} className="flex gap-2 text-sm text-muted"><BadgeCheck size={15} className="text-primary flex-shrink-0 mt-0.5" />{t(p)}</li>
                     ))}
                   </ul>
                 </div>
@@ -97,7 +97,7 @@ export default function AboutPage() {
                   <tbody>
                     {Product.specs.map((s) => (
                       <tr key={s.label} className="border-t border-outline first:border-t-0">
-                        <td className="px-4 py-2.5 opacity-60 w-[45%]">{t(s.label)}</td>
+                        <td className="px-4 py-2.5 text-muted w-[45%]">{t(s.label)}</td>
                         <td className="px-4 py-2.5 font-medium">{t(s.value)}</td>
                       </tr>
                     ))}
@@ -106,7 +106,7 @@ export default function AboutPage() {
               </div>
               <figure className="card !p-0 overflow-hidden">
                 <img src="/about/bsf-machine-prototype.jpg" alt={t("Nguyên mẫu máy xử lý rác hữu cơ")} className="w-full h-64 object-cover" />
-                <figcaption className="px-4 py-2 text-xs opacity-60">{t("Ảnh nguyên mẫu (phiên bản cũ của thiết bị)")}</figcaption>
+                <figcaption className="px-4 py-2 text-xs text-muted">{t("Ảnh nguyên mẫu (phiên bản cũ của thiết bị)")}</figcaption>
               </figure>
             </div>
           </div>
@@ -120,13 +120,13 @@ export default function AboutPage() {
               <div key={s.title} className="card flex flex-col gap-2">
                 <span className="w-8 h-8 rounded-full bg-primary text-on-primary text-sm font-semibold flex items-center justify-center">{i + 1}</span>
                 <h3 className="font-semibold">{t(s.title)}</h3>
-                <p className="text-sm opacity-70 leading-relaxed">{s.text}</p>
+                <p className="text-sm text-muted leading-relaxed">{s.text}</p>
               </div>
             ))}
           </div>
           <div className="card mt-4 flex flex-col gap-2">
             <h3 className="font-semibold flex items-center gap-2"><Wind size={18} /> {t("Lưu ý sử dụng")}</h3>
-            <ul className="list-disc pl-5 flex flex-col gap-1 text-sm opacity-80">
+            <ul className="list-disc pl-5 flex flex-col gap-1 text-sm text-muted">
               {UsageNotes.map((n) => <li key={n}>{t(n)}</li>)}
             </ul>
           </div>
@@ -141,7 +141,7 @@ export default function AboutPage() {
                 <h3 className="font-semibold">{t(s.title)}</h3>
                 <ul className="flex flex-col gap-2">
                   {s.points.map((p) => (
-                    <li key={p} className="flex gap-2 text-sm opacity-80"><BadgeCheck size={15} className="text-emerald-600 flex-shrink-0 mt-0.5" />{p}</li>
+                    <li key={p} className="flex gap-2 text-sm text-muted"><BadgeCheck size={15} className="text-primary flex-shrink-0 mt-0.5" />{p}</li>
                   ))}
                 </ul>
               </div>
@@ -154,7 +154,7 @@ export default function AboutPage() {
           <div className="card grid md:grid-cols-[1.2fr_1fr] gap-6 items-center">
             <div>
               <h2 className="text-2xl font-bold mb-2">{t("Liên hệ")}</h2>
-              <p className="opacity-70">{t("Tư vấn lắp đặt, hợp tác thuê bao dịch vụ và hỗ trợ bảo hành.")}</p>
+              <p className="text-muted">{t("Tư vấn lắp đặt, hợp tác thuê bao dịch vụ và hỗ trợ bảo hành.")}</p>
             </div>
             <div className="flex flex-col gap-3 text-sm">
               <span className="flex items-start gap-3"><MapPin size={18} className="flex-shrink-0 mt-0.5" />{Cooperative.address}</span>
@@ -165,7 +165,7 @@ export default function AboutPage() {
         </section>
       </main>
 
-      <footer className="border-t border-outline py-6 text-center text-xs opacity-60">© {new Date().getFullYear()} {t(Cooperative.name)}</footer>
+      <footer className="border-t border-outline py-6 text-center text-xs text-muted">© {new Date().getFullYear()} {t(Cooperative.name)}</footer>
     </div>
   );
 }

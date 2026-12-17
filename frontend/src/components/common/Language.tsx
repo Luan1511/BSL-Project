@@ -37,7 +37,7 @@ export function useLanguage() {
 export function LanguageSwitch() {
   const { language, setLanguage, t } = useLanguage();
   return (
-    <div role="group" aria-label={t('Ngôn ngữ')} className="flex shrink-0 items-center rounded-lg border border-outline bg-surface p-0.5">
+    <div role="group" aria-label={t('Ngôn ngữ')} className="flex h-9 shrink-0 items-center rounded-lg border border-outline bg-surface-highest/70 p-0.5">
       {(['vi', 'en'] as const).map(option => (
         <button
           key={option}
@@ -47,7 +47,7 @@ export function LanguageSwitch() {
           title={option === 'vi' ? 'Tiếng Việt' : 'English'}
           aria-pressed={language === option}
           onClick={() => setLanguage(option)}
-          className={`min-w-7 rounded-md px-1.5 py-1.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-1 ${language === option ? 'bg-primary text-on-primary' : 'hover:bg-surface-highest'}`}
+          className={`h-full min-w-8 rounded-md px-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 ${language === option ? 'bg-surface text-on-surface shadow-[0_1px_2px_rgba(16,24,20,0.08)]' : 'text-subtle hover:text-on-surface'}`}
         >
           {option.toUpperCase()}
         </button>

@@ -3,11 +3,13 @@
 import { useLanguage } from '@/components/common/Language';
 import RearingPanel from './RearingPanel';
 import type { ImageRecord } from '@/lib/rearing';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { BinData } from '@/data/mockData';
-import { useApi } from '@/hooks/useApi';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { Layers, History, Camera, Droplet, Wind, Zap, RefreshCw } from 'lucide-react';
+import { useApi, type TelemetryRow } from '@/hooks/useApi';
+import TelemetryChart, { ch4Of } from './TelemetryChart';
+import PhotoArchive from './PhotoArchive';
+import { Fan, History, Camera, Droplet, Zap, RefreshCw } from 'lucide-react';
+import { statusLabel, toneClass, toneOf } from '@/lib/status';
 
 interface ControlStationProps {
   initialBinId: string | null;
@@ -29,6 +31,18 @@ export default function ControlStation({ initialBinId, bins, isAdmin, onSelectBi
 
   const currentBin = bins.find(b => b.id === selectedBin) || bins[0];
   const { sendCommand, getDeviceImages, getDeviceImageUrl } = useApi();
+
+  // Số đo mới nhất do biểu đồ tải về; gắn với thùng để không hiện nhầm số của thùng trước.
+  const [latestReading, setLatestReading] = useState<{ deviceId: string; row: TelemetryRow | null } | null>(null);
+  const binId = currentBin.id;
+  const onLatest = useCallback((row: TelemetryRow | null) => setLatestReading({ deviceId: binId, row }), [binId]);
+  const reading = latestReading?.deviceId === binId ? latestReading.row : null;
+  const ch4 = reading ? ch4Of(reading) : null;
+  const nh3Now: number | null = reading?.nh3 ?? null;
+  const weightNow: number | null = reading?.weight ?? null;
+  const readingTime = reading?.timestamp
+    ? new Date(reading.timestamp).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    : null;
   const isLoadingHistory = history?.deviceId !== currentBin.id;
   const latestImageId = isLoadingHistory ? undefined : history.images[0]?.id;
   useEffect(() => {
@@ -64,64 +78,83 @@ export default function ControlStation({ initialBinId, bins, isAdmin, onSelectBi
     await sendCommand(currentBin.id, command, state ? {} : {});
   };
 
-  return (
-    <div className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold text-on-surface mb-1">{t("Trạm Điều Khiển")}</h2>
-      <p className="text-sm text-on-surface opacity-50 mb-4">{t("Giám sát và quản lý hoạt động thùng")}</p>
+  const tone = toneClass[toneOf(currentBin.status)];
+  const metrics: { label: string; value: string; unit?: string }[] = [
+    { label: 'Khí Amonia', value: nh3Now === null ? '—' : nh3Now.toFixed(4), unit: 'PPM' },
+    ...(ch4 !== null ? [{ label: 'Khí Metan (CH₄)', value: ch4.toFixed(2), unit: 'PPM' }] : []),
+    { label: 'Khối lượng', value: weightNow === null ? '—' : weightNow.toFixed(2), unit: 'kg' },
+  ];
 
-      {/* Select Bin */}
-      <div className="card p-[12px_16px] flex flex-col gap-2">
-        <label className="text-[11px] font-semibold text-on-surface opacity-50 tracking-wide">{t("CHỌN THÙNG")}</label>
-        <select 
-          value={selectedBin} 
-          onChange={(e) => {
-            setSelectedBin(e.target.value);
-            onSelectBin?.(e.target.value);
-          }}
-          className="p-2.5 bg-surface-highest border border-outline rounded-lg text-on-surface text-sm outline-none"
-        >
-          {bins.map(b => (
-            <option key={b.id} value={b.id}>{b.name}</option>
-          ))}
-        </select>
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div>
+          <h1 className="page-title">{t("Trạm Điều Khiển")}</h1>
+          <p className="page-subtitle">{t("Giám sát và quản lý hoạt động thùng")}</p>
+        </div>
+        <label className="flex flex-col gap-1.5 md:w-72">
+          <span className="eyebrow">{t("CHỌN THÙNG")}</span>
+          <select
+            value={selectedBin}
+            onChange={(e) => {
+              setSelectedBin(e.target.value);
+              onSelectBin?.(e.target.value);
+            }}
+            className="input"
+          >
+            {bins.map(b => (
+              <option key={b.id} value={b.id}>{b.name}</option>
+            ))}
+          </select>
+        </label>
       </div>
 
-      <RearingPanel key={currentBin.id} deviceId={currentBin.id} onHistory={batchId => onOpenHistory(currentBin.id, batchId)}
-        onJournal={() => onOpenJournal(currentBin.id)} />
-
-      {/* Status Row */}
-      <div className="flex mb-5">
-        <div className="card flex-1 grid grid-cols-2 gap-4 py-6 shadow-md border border-outline">
-          <div className="flex flex-col items-center justify-center text-center border-r border-outline">
-            <span className="text-sm font-semibold text-on-surface opacity-60 tracking-wider mb-2 uppercase">{t("Trạng Thái")}</span>
-            <span className="text-2xl font-bold tracking-tight uppercase" style={{color: currentBin.status === 'critical' ? 'var(--color-status-critical)' : 'var(--color-status-normal)'}}>
-              {currentBin.status === 'normal' ? t('Bình thường') : currentBin.status === 'critical' ? t('ĐÃ ĐẦY') : t('BÌNH THƯỜNG')}
+      {/* Status and latest readings in one strip */}
+      <div className="flex flex-col gap-2">
+        <div className={`grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-outline bg-outline ${metrics.length === 3 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
+          <div className="flex flex-col gap-1.5 bg-surface p-5">
+            <span className="eyebrow">{t("Trạng Thái")}</span>
+            <span className={`flex items-center gap-2 text-lg font-semibold ${tone.text}`}>
+              <span className={`h-2.5 w-2.5 rounded-full ${tone.dot}`} />
+              {t(currentBin.status === 'critical' ? 'Đã đầy rác' : currentBin.status === 'warning' ? 'Gần đầy rác' : statusLabel(currentBin.status))}
             </span>
           </div>
-          <div className="flex flex-col items-center justify-center text-center">
-            <span className="text-sm font-semibold text-on-surface opacity-60 tracking-wider mb-2 uppercase">{t("Cập nhật lần cuối")}</span>
-            <span className="text-2xl font-bold text-on-surface tracking-tight">{t(currentBin.lastUpdate)}</span>
+          <div className="flex flex-col gap-1.5 bg-surface p-5">
+            <span className="eyebrow">{t("Cập nhật lần cuối")}</span>
+            <span className="text-lg font-semibold text-on-surface">{t(currentBin.lastUpdate)}</span>
           </div>
+          {metrics.map(m => (
+            <div key={m.label} className="flex flex-col gap-1.5 bg-surface p-5">
+              <span className="eyebrow">{t(m.label)}</span>
+              <span className="flex items-baseline gap-1">
+                <span className="num text-lg font-semibold text-on-surface">{m.value}</span>
+                {m.unit && <span className="text-xs text-subtle">{m.unit}</span>}
+              </span>
+            </div>
+          ))}
         </div>
+        {readingTime && (
+          <p className="text-xs text-subtle">{t("Số đo mới nhất lúc")} {readingTime}</p>
+        )}
       </div>
 
-      {/* Camera Feed */}
-      <div className="flex justify-center">
-        <div className="card w-full max-w-[800px] !p-0 overflow-hidden">
-          <div className="aspect-[4/3] bg-black relative w-full overflow-hidden">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+        {/* Latest camera photo */}
+        <div className="overflow-hidden rounded-xl border border-outline bg-surface lg:col-span-3">
+          <div className={`relative w-full overflow-hidden bg-on-surface ${latestImageUrl ? 'aspect-[4/3]' : 'aspect-[16/9] min-h-[200px]'}`}>
              {latestImageUrl ? (
                <img src={latestImageUrl} alt={t('Ảnh camera mới nhất')} className="absolute inset-0 w-full h-full object-cover" />
              ) : (
-               <div className="absolute inset-0 flex items-center justify-center opacity-20 text-white">
-                 {isLoadingHistory ? <RefreshCw className="animate-spin" size={32} /> : <Camera size={32} />}
+               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center text-white">
+                 <span className="opacity-40">{isLoadingHistory ? <RefreshCw className="animate-spin" size={28} /> : <Camera size={28} />}</span>
+                 {!isLoadingHistory && <span className="max-w-sm text-sm text-white/75">{t("Chưa có ảnh của lứa đang nuôi. Xem ảnh cũ ở mục Lịch sử ảnh camera bên dưới.")}</span>}
                </div>
              )}
-             
-             {/* Action Buttons */}
-             <div className="absolute inset-0 flex flex-col justify-end p-3 pointer-events-none">
-                <div className="flex justify-end gap-2 pointer-events-auto">
-                   <button 
-                     className="glass flex items-center gap-2 px-4 py-2.5 rounded-[10px] text-white text-[13px] font-medium border-none cursor-pointer hover:opacity-90"
+
+             <div className="pointer-events-none absolute inset-0 flex flex-col justify-end p-3">
+                <div className="pointer-events-auto flex justify-end gap-2">
+                   <button
+                     className="glass flex h-9 items-center gap-2 rounded-lg px-3.5 text-[13px] font-medium text-white transition-colors hover:bg-black/60"
                      onClick={() => onOpenJournal(currentBin.id)}
                    >
                     <History size={16} />
@@ -131,105 +164,66 @@ export default function ControlStation({ initialBinId, bins, isAdmin, onSelectBi
              </div>
           </div>
         </div>
-      </div>
 
-      {/* Environmental Data */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="card flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl flex items-center justify-center text-amber-500 bg-amber-500/10">
-            <Wind size={24} />
-          </div>
-          <div className="flex flex-col">
-            <span className="text-sm font-medium text-on-surface">{t("Khí Amonia")}</span>
-            <div className="flex items-baseline gap-1">
-              <span className="text-2xl font-semibold text-on-surface">{currentBin.ammonia.toFixed(4)}</span>
-              <span className="text-xs text-on-surface opacity-50">PPM</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="card flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl flex items-center justify-center text-emerald-500 bg-emerald-500/10">
-             <Droplet size={24} />
-          </div>
-          <div className="flex flex-col">
-            <span className="text-sm font-medium text-on-surface">{t("Khối lượng")}</span>
-            <div className="flex items-baseline gap-1">
-              <span className="text-2xl font-semibold text-on-surface">{(currentBin.weight || 0).toFixed(2)}</span>
-              <span className="text-xs text-on-surface opacity-50">kg</span>
-            </div>
-          </div>
+        <div className="lg:col-span-2">
+          <RearingPanel key={currentBin.id} deviceId={currentBin.id} onHistory={batchId => onOpenHistory(currentBin.id, batchId)}
+            onJournal={() => onOpenJournal(currentBin.id)} />
         </div>
       </div>
 
       {/* Chart */}
-      <div className="card flex flex-col gap-4">
-         <div className="flex justify-between items-center">
-           <h3 className="text-base font-semibold text-on-surface">{t("Biến Động Môi Trường")}</h3>
-           <select className="px-3 py-1.5 bg-surface-highest border border-outline rounded-md text-on-surface text-xs outline-none">
-             <option>{t('Hôm nay')}</option>
-             <option>24h</option>
-           </select>
-         </div>
-         <div className="w-full">
-           <ResponsiveContainer width="100%" height={300}>
-             <LineChart data={[]}>
-               <CartesianGrid strokeDasharray="3 3" stroke="var(--color-outline)" />
-               <XAxis dataKey="time" stroke="var(--color-on-surface)" opacity={0.5} fontSize={12} />
-               <YAxis stroke="var(--color-on-surface)" opacity={0.5} fontSize={12} />
-               <Tooltip contentStyle={{backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-outline)'}} />
-               <Line type="monotone" dataKey="ammonia" stroke="#F59E0B" strokeWidth={3} dot={{r: 4}} />
-             </LineChart>
-           </ResponsiveContainer>
-         </div>
-      </div>
+      <TelemetryChart key={`chart-${currentBin.id}`} deviceId={currentBin.id} onLatest={onLatest} />
+
+      <PhotoArchive key={`photos-${currentBin.id}`} deviceId={currentBin.id} />
 
       {/* Relay Controls */}
       {isAdmin && (
-        <div className="mt-2">
-          <h3 className="text-[11px] font-semibold text-on-surface opacity-50 tracking-wide mb-2.5">{t("ĐIỀU KHIỂN RELAY")}</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <RelayControl 
-              icon={Layers} iconColor="#8B5CF6"
+        <section className="flex flex-col gap-3">
+          <h2 className="eyebrow">{t("ĐIỀU KHIỂN RELAY")}</h2>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <RelayControl
+              icon={Fan}
               title={t("Quạt thông gió")} subtitle={t("Relay CH1 — Bật/tắt quạt")}
               isOn={ch1} onChange={(val: boolean) => handleCommand(val ? 'fan_on' : 'fan_off', val, setCh1)}
             />
-            <RelayControl 
-              icon={Droplet} iconColor="#3B82F6"
+            <RelayControl
+              icon={Droplet}
               title={t("Phun vi sinh")} subtitle={t("Relay CH3 — Bật/tắt bơm phun")}
               isOn={ch3} onChange={(val: boolean) => handleCommand(val ? 'pump_on' : 'pump_off', val, setCh3)}
             />
-            <RelayControl 
-              icon={Zap} iconColor="#EF4444"
+            <RelayControl
+              icon={Zap}
               title={t("Reset Hệ Thống")} subtitle={t('Khởi động lại ESP32')}
               isOn={resetEsp} onChange={(val: boolean) => handleCommand('reset', val, setResetEsp)}
               isPulse
             />
           </div>
-        </div>
+        </section>
       )}
 
     </div>
   );
 }
 
-function RelayControl({ icon: Icon, iconColor, title, subtitle, isOn, onChange, isPulse }: any) {
+function RelayControl({ icon: Icon, title, subtitle, isOn, onChange, isPulse }: {
+  icon: typeof Zap; title: string; subtitle: string; isOn: boolean; onChange: (value: boolean) => void; isPulse?: boolean;
+}) {
   const { t } = useLanguage();
   return (
-    <div className="card flex justify-between items-center p-4">
-       <div className="flex items-center gap-3">
-         <div className="w-11 h-11 rounded-xl flex items-center justify-center" style={{backgroundColor: `${iconColor}1A`}}>
-           <Icon size={24} color={iconColor} />
+    <div className="card flex items-center justify-between gap-3 !p-4">
+       <div className="flex min-w-0 items-center gap-3">
+         <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${isOn && !isPulse ? 'bg-primary-soft text-primary' : 'bg-surface-highest text-muted'}`}>
+           <Icon size={20} />
          </div>
-         <div className="flex flex-col">
-           <span className="text-[15px] font-semibold text-on-surface">{title}</span>
-           <span className="text-xs text-on-surface opacity-50">{subtitle}</span>
+         <div className="flex min-w-0 flex-col">
+           <span className="truncate text-sm font-semibold text-on-surface">{title}</span>
+           <span className="truncate text-xs text-subtle">{subtitle}</span>
          </div>
        </div>
 
        {isPulse ? (
-         <button 
-           className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all shadow-sm ${isOn ? 'bg-red-500 text-white cursor-not-allowed' : 'bg-surface-highest text-on-surface border border-outline hover:bg-black/5 active:scale-95'}`}
+         <button
+           className={`btn h-8 shrink-0 px-3 text-xs ${isOn ? 'bg-status-critical text-white' : 'btn-secondary'}`}
            onClick={() => {
              if (!isOn) {
                onChange(true);
@@ -241,14 +235,16 @@ function RelayControl({ icon: Icon, iconColor, title, subtitle, isOn, onChange, 
            {isOn ? t('Đang gửi...') : t('Khởi động lại')}
          </button>
        ) : (
-         <div 
-           className={`w-[50px] h-[28px] rounded-full relative cursor-pointer transition-colors duration-300 ${isOn ? 'bg-emerald-500' : 'bg-outline'}`}
+         <button
+           type="button"
+           role="switch"
+           aria-checked={isOn}
+           aria-label={title}
+           className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 ${isOn ? 'bg-primary' : 'bg-outline-strong'}`}
            onClick={() => onChange(!isOn)}
          >
-           <div 
-             className={`w-6 h-6 bg-white rounded-full absolute top-[2px] left-[2px] transition-transform duration-300 shadow-sm ${isOn ? 'translate-x-[22px]' : ''}`} 
-           />
-         </div>
+           <span className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${isOn ? 'translate-x-5' : ''}`} />
+         </button>
        )}
     </div>
   );

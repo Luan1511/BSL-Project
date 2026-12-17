@@ -53,21 +53,22 @@ export default function AccountMenu({ isAdmin, onOpenAccount }: AccountMenuProps
         aria-label={t("Tài khoản")}
         title={me?.email ?? t('Tài khoản')}
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-[34px] h-[34px] md:w-10 md:h-10 rounded-lg md:rounded-[10px] bg-gradient-to-br from-primary to-[#1A1A1A]/80 text-white text-xs md:text-sm font-semibold flex items-center justify-center transition-shadow ${isOpen ? 'ring-2 ring-offset-2 ring-primary/40' : 'hover:ring-2 hover:ring-offset-2 hover:ring-primary/20'}`}
+        aria-expanded={isOpen}
+        className={`flex h-9 w-9 items-center justify-center rounded-full bg-primary-soft text-[13px] font-semibold text-primary transition-shadow ${isOpen ? 'ring-2 ring-primary/30' : 'hover:ring-2 hover:ring-primary/20'}`}
       >
         {initials}
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-72 bg-surface rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-outline z-[1000] overflow-hidden">
-          <div className="p-4 border-b border-outline bg-surface-highest flex items-center gap-3">
-            <div className="w-10 h-10 rounded-[10px] bg-gradient-to-br from-primary to-[#1A1A1A]/80 text-white text-sm font-semibold flex items-center justify-center flex-shrink-0">
+        <div className="absolute right-0 top-full z-[1000] mt-2 w-72 overflow-hidden rounded-xl border border-outline bg-surface shadow-[0_16px_40px_rgba(16,24,20,0.12)]">
+          <div className="flex items-center gap-3 border-b border-outline p-4">
+            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-semibold text-primary">
               {initials}
             </div>
             <div className="flex flex-col min-w-0">
               <span className="text-sm font-semibold text-on-surface truncate">{me?.full_name || me?.email || t('Tài khoản')}</span>
-              {me?.full_name && <span className="text-xs text-on-surface opacity-60 truncate">{me.email}</span>}
-              <span className={`mt-1 w-fit px-2 py-0.5 rounded text-[10px] font-semibold ${isAdmin ? 'bg-primary/10 text-primary' : 'bg-gray-500/10 text-gray-600'}`}>
+              {me?.full_name && <span className="text-xs text-muted truncate">{me.email}</span>}
+              <span className={`mt-1 w-fit rounded-full px-2 py-0.5 text-[10px] font-semibold ${isAdmin ? 'bg-primary-soft text-primary' : 'bg-surface-highest text-muted'}`}>
                 {isAdmin ? t('Quản trị viên') : t('Người dùng')}
               </span>
             </div>
@@ -76,16 +77,16 @@ export default function AccountMenu({ isAdmin, onOpenAccount }: AccountMenuProps
           <div className="p-1.5 flex flex-col">
             <MenuItem icon={UserCog} label={t("Tài khoản của tôi")} hint={t("Thông tin, đổi mật khẩu")} onClick={openAccount} />
             {isAdmin && <MenuItem icon={Users} label={t("Quản lý người dùng")} hint={t("Thêm, phân quyền, khóa tài khoản")} onClick={openAccount} />}
-            <Link href="/about" className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-black/5 text-left">
-              <Info size={18} className="text-on-surface opacity-70" />
+            <Link href="/about" className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-surface-highest text-left">
+              <Info size={18} className="text-muted" />
               <span className="text-sm text-on-surface">{t("Giới thiệu HTX")}</span>
             </Link>
           </div>
 
           <div className="p-1.5 border-t border-outline">
-            <button onClick={logout} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-red-500/10 text-left">
-              <LogOut size={18} className="text-red-500" />
-              <span className="text-sm font-medium text-red-500">{t("Đăng xuất")}</span>
+            <button onClick={logout} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-status-critical/10 text-left">
+              <LogOut size={18} className="text-status-critical" />
+              <span className="text-sm font-medium text-status-critical">{t("Đăng xuất")}</span>
             </button>
           </div>
         </div>
@@ -96,11 +97,11 @@ export default function AccountMenu({ isAdmin, onOpenAccount }: AccountMenuProps
 
 function MenuItem({ icon: Icon, label, hint, onClick }: { icon: typeof UserCog; label: string; hint: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-black/5 text-left">
-      <Icon size={18} className="text-on-surface opacity-70 flex-shrink-0" />
+    <button onClick={onClick} className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-surface-highest text-left">
+      <Icon size={18} className="text-muted flex-shrink-0" />
       <span className="flex flex-col">
         <span className="text-sm text-on-surface">{label}</span>
-        <span className="text-[11px] text-on-surface opacity-50">{hint}</span>
+        <span className="text-[11px] text-subtle">{hint}</span>
       </span>
     </button>
   );

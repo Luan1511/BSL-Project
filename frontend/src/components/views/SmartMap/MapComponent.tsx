@@ -111,7 +111,7 @@ export default function MapComponent({ bins, onNavigateToControl, initialBinId, 
   };
 
   return (
-    <div className="w-full h-full rounded-[10px] border border-outline overflow-hidden relative">
+    <div className="w-full h-full rounded-lg border border-outline overflow-hidden relative">
       <MapContainer 
         center={defaultCenter} 
         zoom={12} 
@@ -147,7 +147,7 @@ export default function MapComponent({ bins, onNavigateToControl, initialBinId, 
                     {t(getStatusLabel(bin.status))}
                   </span>
                 </div>
-                <span className="text-xs font-medium opacity-80">{bin.location || bin.name}</span>
+                <span className="text-xs font-medium text-muted">{bin.location || bin.name}</span>
                 <div className="flex justify-between text-xs mt-1">
                   <span>{t("Mức đầy")}</span>
                   <strong>{bin.fill}%</strong>
@@ -156,7 +156,7 @@ export default function MapComponent({ bins, onNavigateToControl, initialBinId, 
                   <div className="h-full rounded-sm" style={{ width: `${bin.fill}%`, backgroundColor: getStatusColor(bin.status) }} />
                 </div>
                 <button 
-                  className="mt-2 bg-primary text-on-primary border-none rounded-md p-2 w-full text-xs font-medium cursor-pointer"
+                  className="btn btn-primary mt-2 h-8 w-full text-xs"
                   onClick={() => onNavigateToControl?.(bin.id)}
                 >{t("Xem Chi Tiết")}</button>
               </div>
@@ -174,7 +174,7 @@ export default function MapComponent({ bins, onNavigateToControl, initialBinId, 
         <div className="absolute top-4 left-1/2 -translate-x-1/2 md:left-14 md:translate-x-0 z-[1000]">
           {!isEditMode ? (
             <button 
-              className="flex items-center gap-2 bg-[#1c1c1e] text-white px-5 py-2.5 rounded-full shadow-lg hover:bg-black transition-all active:scale-95"
+              className="btn btn-primary h-10 rounded-full px-5 shadow-[0_8px_24px_rgba(16,24,20,0.18)]"
               onClick={() => {
                 setIsEditMode(true);
                 if (bins.length > 0 && !selectedEditBinId) {
@@ -197,14 +197,14 @@ export default function MapComponent({ bins, onNavigateToControl, initialBinId, 
               <div className="flex items-center justify-between mb-3 gap-4">
                 <h3 className="text-sm font-bold m-0 text-on-surface">{t("Quản lý Tọa Độ")}</h3>
                 <button 
-                  className="px-3 py-1.5 text-xs font-semibold rounded-md bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-colors"
+                  className="px-3 py-1.5 text-xs font-semibold rounded-md bg-status-critical/10 text-status-critical hover:bg-status-critical/20 transition-colors"
                   onClick={() => setIsEditMode(false)}
                 >{t("Hủy / Đóng")}</button>
               </div>
               
               <div className="flex flex-col gap-3 min-w-[250px]">
                 <div>
-                  <label className="text-xs font-semibold mb-1 block text-on-surface opacity-80">{t("Chọn thùng rác:")}</label>
+                  <label className="text-xs font-semibold mb-1 block text-muted">{t("Chọn thùng rác:")}</label>
                   <select 
                     className="w-full text-sm p-2 border border-outline bg-surface text-on-surface rounded-md focus:outline-none focus:border-primary"
                     value={selectedEditBinId}
@@ -223,10 +223,10 @@ export default function MapComponent({ bins, onNavigateToControl, initialBinId, 
                     ))}
                   </select>
                 </div>
-                <div className="text-[11px] opacity-60 italic text-on-surface mt-1">{t("👉 Click vào bản đồ để thả ghim vị trí mới.")}</div>
+                <div className="text-[11px] italic text-muted mt-1">{t("👉 Click vào bản đồ để thả ghim vị trí mới.")}</div>
                 <div className="flex gap-2">
                   <div className="flex-1">
-                    <label className="text-[10px] font-semibold block text-on-surface opacity-80 mb-1">{t("Vĩ độ (Lat):")}</label>
+                    <label className="text-[10px] font-semibold block text-muted mb-1">{t("Vĩ độ (Lat):")}</label>
                     <input 
                       type="number" 
                       className="w-full text-xs p-1.5 border border-outline bg-surface text-on-surface rounded focus:outline-none focus:border-primary"
@@ -235,7 +235,7 @@ export default function MapComponent({ bins, onNavigateToControl, initialBinId, 
                     />
                   </div>
                   <div className="flex-1">
-                    <label className="text-[10px] font-semibold block text-on-surface opacity-80 mb-1">{t("Kinh độ (Lng):")}</label>
+                    <label className="text-[10px] font-semibold block text-muted mb-1">{t("Kinh độ (Lng):")}</label>
                     <input 
                       type="number" 
                       className="w-full text-xs p-1.5 border border-outline bg-surface text-on-surface rounded focus:outline-none focus:border-primary"
@@ -247,7 +247,7 @@ export default function MapComponent({ bins, onNavigateToControl, initialBinId, 
                 
                 <div className="flex gap-2 mt-2">
                   <button 
-                    className="flex-1 bg-emerald-600 text-white text-xs font-semibold py-2 rounded-md disabled:opacity-50 hover:bg-emerald-700 transition-colors"
+                    className="btn btn-primary h-8 flex-1 text-xs"
                     disabled={updating || !selectedEditBinId || tempLat === null || tempLng === null}
                     onClick={async () => {
                       if (selectedEditBinId && tempLat !== null && tempLng !== null) {
@@ -260,7 +260,7 @@ export default function MapComponent({ bins, onNavigateToControl, initialBinId, 
                     {updating ? t('Đang lưu...') : t('Lưu Vị Trí')}
                   </button>
                   <button 
-                    className="flex-1 bg-red-600/10 text-red-500 border border-red-500/30 text-xs font-semibold py-2 rounded-md disabled:opacity-50 hover:bg-red-500 hover:text-white transition-colors"
+                    className="btn h-8 flex-1 border border-status-critical/30 bg-status-critical/10 text-xs text-status-critical hover:bg-status-critical hover:text-white"
                     disabled={updating || !selectedEditBinId}
                     onClick={async () => {
                       if (selectedEditBinId) {
@@ -281,9 +281,9 @@ export default function MapComponent({ bins, onNavigateToControl, initialBinId, 
 
       {/* Legend */}
       <div className="absolute top-3 right-3 bg-surface p-3 rounded-lg border border-outline shadow-md z-[1000]">
-        <div className="text-[10px] font-bold text-on-surface opacity-50 tracking-wide mb-2">{t("CHÚ THÍCH")}</div>
+        <div className="text-[10px] font-bold text-subtle tracking-wide mb-2">{t("CHÚ THÍCH")}</div>
         <div className="flex items-center gap-2 mb-1.5">
-          <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
+          <div className="w-3 h-3 rounded-full bg-primary"></div>
           <span className="text-[11px] font-medium text-on-surface">{t("Bình thường")}</span>
         </div>
         <div className="flex items-center gap-2 mb-1.5">
@@ -291,11 +291,11 @@ export default function MapComponent({ bins, onNavigateToControl, initialBinId, 
           <span className="text-[11px] font-medium text-on-surface">{t("Gần đầy rác")}</span>
         </div>
         <div className="flex items-center gap-2 mb-1.5">
-          <div className="w-3 h-3 rounded-full bg-red-500"></div>
+          <div className="w-3 h-3 rounded-full bg-status-critical"></div>
           <span className="text-[11px] font-medium text-on-surface">{t("Đã đầy rác")}</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded-full bg-gray-500"></div>
+          <div className="w-3 h-3 rounded-full bg-status-inactive"></div>
           <span className="text-[11px] font-medium text-on-surface">{t("Ngừng hoạt động")}</span>
         </div>
       </div>

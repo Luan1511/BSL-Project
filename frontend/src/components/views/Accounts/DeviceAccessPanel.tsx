@@ -7,7 +7,7 @@ import type { BinData } from '@/data/mockData';
 import { apiErrorMessage, type UserAccount } from '@/hooks/useApi';
 import { rearingApi, type DevicePermission } from '@/lib/rearing';
 
-const inputClass = 'mt-1 w-full rounded-lg border border-outline bg-surface-highest p-2 text-sm';
+const inputClass = 'input mt-1 text-sm';
 type Selection = DevicePermission | 'none';
 
 export default function DeviceAccessPanel({ bins, users }: { bins: BinData[]; users: UserAccount[] }) {
@@ -74,9 +74,9 @@ export default function DeviceAccessPanel({ bins, users }: { bins: BinData[]; us
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={!access || access.draft === access.saved || saving}
-          className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-45">{t("Lưu quyền")}</button>
-        {message && <p role={message.kind === 'error' ? 'alert' : 'status'} className={message.kind === 'error' ? 'text-sm text-red-600' : 'text-sm text-emerald-700'}>{t(message.text)}</p>}
+          className="btn btn-primary">{t("Lưu quyền")}</button>
+        {message && <p role={message.kind === 'error' ? 'alert' : 'status'} className={message.kind === 'error' ? 'text-sm text-status-critical' : 'text-sm text-primary'}>{t(message.text)}</p>}
       </div>
-    </form> : <p className="text-sm opacity-70">{t("Cần có thùng và tài khoản Người dùng để cấp quyền.")}</p>}
+    </form> : <p className="text-sm text-muted">{t("Cần có thùng và tài khoản Người dùng để cấp quyền.")}</p>}
   </section>;
 }
