@@ -66,14 +66,26 @@ def number(value):
     return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
 
 
+def flag(value):
+    return value if isinstance(value, bool) else None
+
+
 def reading(status) -> tuple | None:
-    values = (
+    """(nh3, ch4, kg, raw, relay_1, relay_3, fan_auto); None when there is no sensor value."""
+    sensors = (
         number(dig(status, "gas_sensor", "ammonia", "nh3_ppm")),
         number(dig(status, "gas_sensor", "methane", "ch4_ppm")),
         number(dig(status, "weight_sensor", "kg")),
         number(dig(status, "weight_sensor", "raw")),
     )
-    return values if any(v is not None for v in values) else None
+    if all(v is None for v in sensors):
+        return None
+    switches = (
+        flag(dig(status, "relays", "relay_1")),
+        flag(dig(status, "relays", "relay_3")),
+        flag(dig(status, "automation", "fan_auto")),
+    )
+    return sensors + switches
 
 
 def stream(db: str, emit) -> None:
@@ -126,10 +138,11 @@ async def main() -> None:
         threading.Thread(target=stream, args=(db, emit), daemon=True).start()
 
     async def write(db: str, code: str, values: tuple, mock: bool) -> None:
-        nh3, ch4, kg, raw = values
+        nh3, ch4, kg, raw, relay_1, relay_3, fan_auto = values
         metrics = {"live": True, "source": f"firebase-live:{db.split('-default-rtdb')[0]}"}
-        if ch4 is not None:
-            metrics["ch4_ppm"] = ch4
+        for name, value in (("ch4_ppm", ch4), ("relay_1", relay_1), ("relay_3", relay_3), ("fan_auto", fan_auto)):
+            if value is not None:
+                metrics[name] = value
         if mock:
             metrics["mock"] = True
         row_id = uuid.uuid5(uuid.NAMESPACE_URL, f"firebase-live://{db}/{code}")
@@ -159,7 +172,7 @@ async def main() -> None:
             try:
                 await write(db, code, values, mock=dig(status, "mock") is True)
                 written[key], last_write[key] = values, now
-                print(f"[{datetime.now(timezone.utc):%H:%M:%SZ}] {code} live nh3={values[0]} ch4={values[1]} kg={values[2]}", flush=True)
+                print(f"[{datetime.now(timezone.utc):%H:%M:%SZ}] {code} live ch4={values[1]} kg={values[2]} fan={values[4]}{' (auto)' if values[6] else ''}", flush=True)
             except Exception as exc:
                 dirty.add(key)
                 print(f"write failed for {code}: {exc!r}", flush=True)

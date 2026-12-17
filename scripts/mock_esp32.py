@@ -70,10 +70,15 @@ class Firebase:
 
 class Sensors:
     """Plausible readings for a rearing bin: slow larval growth, a daily feed,
-    mean-reverting gas levels with the occasional ammonia spike."""
+    mean-reverting gas levels, and periodic methane build-ups (substrate
+    fermenting) that only the ventilation fan brings back down."""
 
-    def __init__(self, start_kg: float, growth_kg_per_day: float):
+    def __init__(self, start_kg: float, growth_kg_per_day: float,
+                 ch4_event_every: float, ch4_event_seconds: float, first_event_after: float):
         self.t0 = time.time()
+        self.event_every, self.event_seconds = ch4_event_every, ch4_event_seconds
+        self.next_event = self.t0 + first_event_after
+        self.event_until = 0.0
         self.start_kg = start_kg
         self.growth = growth_kg_per_day
         self.tare_kg = 0.0
@@ -88,14 +93,23 @@ class Sensors:
         kg = self.start_kg + self.growth * days + feed + random.gauss(0, 0.015) - self.tare_kg
         return round(kg, 3), int(RAW_OFFSET + kg * RAW_PER_KG)
 
-    def gas(self) -> tuple[float, float]:
+    def gas(self, fan_on: bool) -> tuple[float, float]:
         if self.spike_left == 0 and random.random() < 0.01:
             self.spike_left = random.randint(3, 8)  # e.g. a burst after feeding / poor ventilation
         target = 32.0 if self.spike_left else 8.0
         self.spike_left = max(0, self.spike_left - 1)
         self.nh3 += 0.25 * (target - self.nh3) + random.gauss(0, 0.6)
+        now = time.time()
+        if self.event_every > 0 and now >= self.next_event:
+            self.event_until, self.next_event = now + self.event_seconds, now + self.event_every
+        producing = now < self.event_until
         hour = datetime.now(LOCAL_TZ).hour
-        self.ch4 += 0.2 * (18 + 8 * math.sin((hour - 9) / 24 * 2 * math.pi) - self.ch4) + random.gauss(0, 1.2)
+        base = 18 + 8 * math.sin((hour - 9) / 24 * 2 * math.pi)
+        if producing:  # gas builds up; with the fan running it levels off well below the peak
+            target, rate, noise = (38.0, 0.15, 2.0) if fan_on else (110.0, 0.12, 2.5)
+        else:
+            target, rate, noise = (base * 0.7, 0.25, 1.0) if fan_on else (base, 0.2, 1.2)
+        self.ch4 += rate * (target - self.ch4) + random.gauss(0, noise)
         self.nh3, self.ch4 = max(0.0, self.nh3), max(0.0, self.ch4)
         return round(self.nh3, 3), round(self.ch4, 3)
 
@@ -126,10 +140,36 @@ def time_fields(now: datetime) -> dict:
 
 
 class Node:
-    def __init__(self, fb: Firebase, node: str, sensors: Sensors):
+    def __init__(self, fb: Firebase, node: str, sensors: Sensors, fan_on_ppm: float, fan_off_ppm: float):
         self.fb, self.node, self.s = fb, node, sensors
         self.root = f"devices/{node}"
         self.relays = dict.fromkeys(RELAYS, False)
+        self.fan_on_ppm, self.fan_off_ppm = fan_on_ppm, fan_off_ppm
+        self.fan_auto = False  # True while the fan is on because of the methane rule
+        self.ch4 = 0.0
+
+    @property
+    def alert(self) -> bool:
+        return self.fan_auto or self.ch4 >= self.fan_off_ppm
+
+    def set_relay(self, relay: str, on: bool):
+        """Firmware-side switch: drive the relay and keep commands/* in step,
+        so the next command poll does not undo it."""
+        self.relays[relay] = on
+        self.fb.patch(f"{self.root}/commands", {relay: on})
+        self.fb.put(f"{self.root}/current_bin_status/relays", self.relays)
+
+    def fan_rule(self, ch4: float):
+        """Auto ventilation with hysteresis: on at >= fan_on_ppm, off again at
+        <= fan_off_ppm, but only if the rule turned it on (a manual 'on' stays)."""
+        if ch4 >= self.fan_on_ppm and not self.relays["relay_1"]:
+            self.set_relay("relay_1", True)
+            self.fan_auto = True
+            self.log(f"AUTO fan ON: CH4 {ch4} ppm >= {self.fan_on_ppm}")
+        elif self.fan_auto and ch4 <= self.fan_off_ppm:
+            self.set_relay("relay_1", False)
+            self.fan_auto = False
+            self.log(f"AUTO fan OFF: CH4 {ch4} ppm <= {self.fan_off_ppm}")
 
     def log(self, msg):
         print(f"[{datetime.now(LOCAL_TZ):%Y-%m-%d %H:%M:%S}] {self.node} {msg}", flush=True)
@@ -145,12 +185,15 @@ class Node:
         self.log(f"boot ok (relays {self.relays})")
 
     def publish_status(self):
-        nh3, ch4 = self.s.gas()
+        nh3, ch4 = self.s.gas(self.relays["relay_1"])
+        self.ch4 = ch4
+        self.fan_rule(ch4)
         kg, raw = self.s.weight()
         self.fb.patch(f"{self.root}/current_bin_status", {
             "gas_sensor/ammonia": {"nh3_ppm": nh3},
             "gas_sensor/methane": {"ch4_ppm": ch4},
             "weight_sensor": {"kg": kg, "raw": raw},
+            "automation": {"fan_auto": self.fan_auto, "fan_on_ppm": self.fan_on_ppm, "fan_off_ppm": self.fan_off_ppm},
             "mock": True,  # lets firebase_live.py tag the live row
         })
         if nh3 > 25:
@@ -160,9 +203,10 @@ class Node:
     def publish_history(self):
         nh3, ch4, kg, raw = self.publish_status()
         entry = {"nh3_ppm": nh3, "ch4_ppm": ch4, "weight_kg": kg, "weight_raw": raw, "mock": True,
+                 "relay_1": self.relays["relay_1"], "relay_3": self.relays["relay_3"], "fan_auto": self.fan_auto,
                  **time_fields(datetime.now(LOCAL_TZ))}
         key = self.fb.push(f"{self.root}/current_bin_status/gas_sensor/history", entry)
-        self.log(f"history {key}: nh3={nh3} ch4={ch4} kg={kg}")
+        self.log(f"history {key}: nh3={nh3} ch4={ch4} kg={kg} fan={'auto' if self.fan_auto else self.relays['relay_1']}")
 
     def capture(self) -> bool:
         kg, _ = self.s.weight()
@@ -193,6 +237,8 @@ class Node:
             self.boot()
         relays = {r: bool(cmd.get(r, False)) for r in RELAYS}
         if relays != self.relays:
+            if relays["relay_1"] != self.relays["relay_1"]:
+                self.fan_auto = False  # someone switched the fan by hand: the rule lets go
             self.relays = relays
             self.fb.put(f"{self.root}/current_bin_status/relays", relays)
             self.log(f"relays {relays}")
@@ -219,6 +265,12 @@ def main():
     p.add_argument("--command-seconds", type=float, default=5, help="commands/* poll")
     p.add_argument("--start-kg", type=float, default=6.0)
     p.add_argument("--growth-kg-per-day", type=float, default=0.35)
+    p.add_argument("--fan-on-ppm", type=float, default=50, help="auto fan on at CH4 >= this")
+    p.add_argument("--fan-off-ppm", type=float, default=25, help="auto fan off at CH4 <= this")
+    p.add_argument("--alert-history-seconds", type=float, default=30, help="history point while CH4 is high")
+    p.add_argument("--ch4-event-minutes", type=float, default=15, help="methane build-up every N minutes, 0 = never")
+    p.add_argument("--ch4-event-seconds", type=float, default=240, help="how long each build-up lasts")
+    p.add_argument("--first-event-seconds", type=float, default=60)
     p.add_argument("--purge", action="store_true", help="delete mock history/camera entries and exit")
     args = p.parse_args()
 
@@ -229,10 +281,12 @@ def main():
         return purge(fb, args.node)
 
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
-    node = Node(fb, args.node, Sensors(args.start_kg, args.growth_kg_per_day))
+    sensors = Sensors(args.start_kg, args.growth_kg_per_day,
+                      args.ch4_event_minutes * 60, args.ch4_event_seconds, args.first_event_seconds)
+    node = Node(fb, args.node, sensors, args.fan_on_ppm, args.fan_off_ppm)
     print(f"mock ESP32 {args.node} -> {args.db}", flush=True)
 
-    due = dict.fromkeys(("status", "history", "camera", "command"), 0.0)
+    last = dict.fromkeys(("status", "history", "camera", "command"), -1e9)
     every = {"status": args.status_seconds, "history": args.history_seconds,
              "camera": args.camera_seconds, "command": args.command_seconds}
     actions = {"status": node.publish_status, "history": node.publish_history,
@@ -243,13 +297,15 @@ def main():
             if not booted:
                 node.boot()
                 booted = True
-            now = time.monotonic()
+            # log history densely while methane is high, so the chart shows the episode
+            every["history"] = args.alert_history_seconds if node.alert else args.history_seconds
             for name in ("command", "history", "status", "camera"):
-                if every[name] > 0 and now >= due[name]:
+                now = time.monotonic()
+                if every[name] > 0 and now >= last[name] + every[name]:
                     actions[name]()
-                    due[name] = now + every[name]
+                    last[name] = now
                     if name == "history":  # history already refreshed the live values
-                        due["status"] = now + every["status"]
+                        last["status"] = now
         except (urllib.error.URLError, TimeoutError, OSError) as exc:  # WiFi drop on a real node; keep going
             print(f"firebase error: {exc!r}", flush=True)
             time.sleep(5)
